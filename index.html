@@ -15,7 +15,7 @@
   <header class="cat-header">
     <div class="cat-ears">
       <h1>✨ Story Character Tracker ✨</h1>
-      <p>Keep track of your cast, wardrobe palettes, daily life, animals & chapter arcs 🐾</p>
+      <p>Keep track of your cast, galleries, wardrobe palettes, daily life & chapter arcs 🐾</p>
       <div class="header-toggles">
         <button type="button" id="theme-toggle-btn" class="sparkle-toggle-btn" title="Switch between Pastel Day and Neon Night Mode">
           🌙 Neon Night Mode
@@ -94,20 +94,29 @@
             </div>
           </div>
 
-          <!-- Portrait Upload or URL -->
+          <!-- Primary Avatar Portrait -->
           <div class="input-group">
-            <label>Character Portrait (Optional)</label>
+            <label>Main Profile Avatar (Optional)</label>
             <div class="portrait-picker">
               <div id="portrait-preview" class="portrait-preview">🐱</div>
               <div class="portrait-inputs">
                 <input type="url" id="char-image-url" placeholder="Paste an image URL (https://...)" />
                 <div class="file-row">
-                  <label for="char-image-file" class="upload-pill">📷 Upload Image</label>
+                  <label for="char-image-file" class="upload-pill">📷 Upload Avatar</label>
                   <input type="file" id="char-image-file" accept="image/*" hidden />
                   <button type="button" id="clear-image-btn" class="clear-img-btn" hidden>Remove</button>
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Multiple Images & Descriptions Sub-Box -->
+          <div class="sub-box gallery-box">
+            <div class="sub-box-header">
+              <h3>🖼️ Character Gallery & Reference Images</h3>
+              <button type="button" id="add-form-image-btn" class="toggle-mini-btn">+ Add Image</button>
+            </div>
+            <div id="form-gallery-list" class="form-gallery-list"></div>
           </div>
 
           <!-- Wardrobe & Color Palette Sub-Box -->
@@ -315,7 +324,7 @@
         <input
           type="search"
           id="search-input"
-          placeholder="🔍 Search by name, outfits, daily life, faction, animals, powers, or notes..."
+          placeholder="🔍 Search by name, image descriptions, outfits, daily life, faction, animals, or notes..."
         />
         <select id="role-filter" aria-label="Filter by role">
           <option value="all">✨ All Roles</option>
@@ -333,6 +342,20 @@
       <div id="character-list" class="character-grid"></div>
     </section>
   </main>
+
+  <!-- Image Lightbox Modal -->
+  <div id="image-lightbox" class="lightbox-backdrop" hidden>
+    <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox-header">
+        <h3 id="lightbox-title">🖼️ Character Image</h3>
+        <button type="button" id="close-lightbox-btn" class="delete-btn" title="Close preview">✕</button>
+      </div>
+      <div class="lightbox-media">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+  </div>
 
   <!-- Auto-suggestions -->
   <datalist id="character-names"></datalist>

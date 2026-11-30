@@ -12,6 +12,9 @@ const storyDatalist = document.getElementById('story-names');
 const storyTabsContainer = document.getElementById('story-tabs');
 const storyInput = document.getElementById('char-story');
 
+const addFormImageBtn = document.getElementById('add-form-image-btn');
+const formGalleryList = document.getElementById('form-gallery-list');
+
 const addFormSwatchBtn = document.getElementById('add-form-swatch-btn');
 const formSwatchesList = document.getElementById('form-swatches-list');
 
@@ -34,11 +37,18 @@ const statusToast = document.getElementById('status-toast');
 const themeToggleBtn = document.getElementById('theme-toggle-btn');
 const glitterToggleBtn = document.getElementById('glitter-toggle-btn');
 
+const lightbox = document.getElementById('image-lightbox');
+const lightboxTitle = document.getElementById('lightbox-title');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCaption = document.getElementById('lightbox-caption');
+const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+
 let uploadedImageData = '';
 let editingCharacterId = null;
 let activeStoryTab = 'all';
 let glitterTrailEnabled = true;
 const activeCardTabs = new Map();
+const editingGalleryItemIds = new Set();
 
 // Collapsible Form Toggle
 function setFormCollapsed(collapsed) {
@@ -85,11 +95,18 @@ themeToggleBtn?.addEventListener('click', () => {
 });
 
 function sanitizeHexColor(hex) {
-  if (typeof hex !== 'string') return '#ff77b7';
+  if (typeof hex !== 'string') return '#FF77B7';
   const cleaned = hex.trim();
   if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) return cleaned.toUpperCase();
   if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return `#${cleaned.toUpperCase()}`;
   return '#FF77B7';
+}
+
+function isSafeImageSrc(src) {
+  return (
+    typeof src === 'string' &&
+    (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:image/'))
+  );
 }
 
 function normalizeSwatches(list) {
@@ -105,6 +122,22 @@ function normalizeSwatches(list) {
     .filter(Boolean);
 }
 
+function normalizeGallery(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((item, idx) => {
+      if (!item || typeof item !== 'object') return null;
+      const src = (item.src || '').trim();
+      if (!isSafeImageSrc(src)) return null;
+      return {
+        id: item.id || Date.now() + idx,
+        src,
+        description: (item.description || '').trim(),
+      };
+    })
+    .filter(Boolean);
+}
+
 function normalizeCharacter(char, fallbackId) {
   return {
     id: char.id || fallbackId || Date.now(),
@@ -114,6 +147,8 @@ function normalizeCharacter(char, fallbackId) {
     status: statusLabels[char.status] ? char.status : 'alive',
     role: (char.role || '').trim(),
     age: (char.age || '').trim(),
+    // Gallery
+    gallery: normalizeGallery(char.gallery),
     // Wardrobe & Color Palette
     palette: normalizeSwatches(char.palette),
     outfitCasual: (char.outfitCasual || '').trim(),
@@ -228,13 +263,6 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function isSafeImageSrc(src) {
-  return (
-    typeof src === 'string' &&
-    (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:image/'))
-  );
-}
-
 function showToast(message) {
   if (!statusToast) return;
   statusToast.textContent = message;
@@ -261,9 +289,161 @@ function saveCharacters() {
   try {
     localStorage.setItem('storyCharacters', JSON.stringify(characters));
   } catch {
-    showToast('⚠️ Storage is full! Try exporting a backup or using smaller portrait images.');
+    showToast('⚠️ Storage is full! Try exporting a backup or using image URLs instead of large uploads.');
   }
 }
+
+// Lightbox Modal Controls
+function openLightbox(charId, imgId) {
+  const char = characters.find((c) => c.id === charId);
+  if (!char || !lightbox || !lightboxImg || !lightboxCaption || !lightboxTitle) return;
+  const item = (char.gallery || []).find((g) => g.id === imgId);
+  if (!item || !isSafeImageSrc(item.src)) return;
+
+  lightboxTitle.textContent = `🖼️ ${char.name}`;
+  lightboxImg.src = item.src;
+  lightboxImg.alt = item.description || char.name;
+  lightboxCaption.textContent = item.description || 'No description added for this image.';
+  lightbox.hidden = false;
+}
+
+function closeLightbox() {
+  if (!lightbox) return;
+  lightbox.hidden = true;
+  if (lightboxImg) lightboxImg.src = '';
+}
+
+closeLightboxBtn?.addEventListener('click', closeLightbox);
+lightbox?.addEventListener('click', (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
+    closeLightbox();
+  }
+});
+
+// Resize uploaded image to keep localStorage lightweight
+function resizeImageFile(file, maxSize = 420) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Form Multi-Image Gallery Builder Helpers
+function appendFormGalleryRow(item = {}) {
+  if (!formGalleryList) return;
+  const row = document.createElement('div');
+  row.className = 'form-gallery-row';
+  row.dataset.galleryId = item.id || String(Date.now() + Math.floor(Math.random() * 1000));
+  row.dataset.uploadedSrc = item.src && item.src.startsWith('data:image/') ? item.src : '';
+
+  const initialUrl = item.src && !item.src.startsWith('data:image/') ? item.src : '';
+  const fileInputId = `gallery-file-${row.dataset.galleryId}`;
+
+  row.innerHTML = `
+    <div class="gallery-thumb-preview">🖼️</div>
+    <div class="gallery-row-fields">
+      <div class="gallery-row-source">
+        <input type="url" class="gallery-url-input" placeholder="Paste image URL (https://...)" value="${escapeHtml(initialUrl)}" />
+        <label for="${fileInputId}" class="upload-pill">📷 Upload</label>
+        <input type="file" id="${fileInputId}" class="gallery-file-input" accept="image/*" hidden />
+      </div>
+      <textarea class="gallery-desc-input" rows="2" placeholder="Describe this image (e.g., Casual outfit reference, magic form, scene in Ch. 4)...">${escapeHtml(item.description || '')}</textarea>
+    </div>
+    <button type="button" class="small-delete remove-form-gallery" title="Remove image">✕</button>
+  `;
+
+  const previewEl = row.querySelector('.gallery-thumb-preview');
+  const urlInput = row.querySelector('.gallery-url-input');
+  const fileInput = row.querySelector('.gallery-file-input');
+
+  function updateRowThumb(src) {
+    if (!previewEl) return;
+    if (isSafeImageSrc(src)) {
+      previewEl.innerHTML = `<img src="${escapeHtml(src)}" alt="Gallery preview" />`;
+    } else {
+      previewEl.textContent = '🖼️';
+    }
+  }
+
+  if (item.src) updateRowThumb(item.src);
+
+  urlInput?.addEventListener('input', () => {
+    row.dataset.uploadedSrc = '';
+    if (fileInput) fileInput.value = '';
+    updateRowThumb(urlInput.value.trim());
+  });
+
+  fileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFile(file, 450);
+      row.dataset.uploadedSrc = dataUrl;
+      if (urlInput) urlInput.value = '';
+      updateRowThumb(dataUrl);
+    } catch {
+      showToast('⚠️ Could not read that image file.');
+    }
+  });
+
+  row.querySelector('.remove-form-gallery')?.addEventListener('click', () => {
+    row.remove();
+  });
+
+  formGalleryList.appendChild(row);
+}
+
+function getFormGallery() {
+  if (!formGalleryList) return [];
+  const rows = Array.from(formGalleryList.querySelectorAll('.form-gallery-row'));
+  return rows
+    .map((row, idx) => {
+      const uploaded = row.dataset.uploadedSrc || '';
+      const urlVal = (row.querySelector('.gallery-url-input')?.value || '').trim();
+      const src = uploaded || urlVal;
+      const description = (row.querySelector('.gallery-desc-input')?.value || '').trim();
+      if (!isSafeImageSrc(src)) return null;
+      return {
+        id: Number(row.dataset.galleryId) || Date.now() + idx,
+        src,
+        description,
+      };
+    })
+    .filter(Boolean);
+}
+
+function clearFormGallery() {
+  if (formGalleryList) formGalleryList.innerHTML = '';
+}
+
+addFormImageBtn?.addEventListener('click', () => appendFormGalleryRow());
 
 // Form Color Swatch Builder Helpers
 const defaultSwatchPresets = [
@@ -377,38 +557,6 @@ function clearFormAnimals() {
 
 addFormAnimalBtn?.addEventListener('click', () => appendFormAnimalRow());
 
-function resizeImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSize = 300;
-        let { width, height } = img;
-        if (width > maxSize || height > maxSize) {
-          if (width > height) {
-            height = Math.round((height * maxSize) / width);
-            width = maxSize;
-          } else {
-            width = Math.round((width * maxSize) / height);
-            height = maxSize;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
 function updatePortraitPreview(src) {
   if (!portraitPreview) return;
   if (isSafeImageSrc(src)) {
@@ -437,7 +585,7 @@ imageFileInput?.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    uploadedImageData = await resizeImageFile(file);
+    uploadedImageData = await resizeImageFile(file, 300);
     if (imageUrlInput) imageUrlInput.value = '';
     updatePortraitPreview(uploadedImageData);
   } catch {
@@ -470,6 +618,10 @@ function startEditCharacter(id) {
   setVal('char-status', char.status || 'alive');
   setVal('char-role', char.role || '');
   setVal('char-age', char.age || '');
+
+  // Gallery
+  clearFormGallery();
+  (char.gallery || []).forEach((imgItem) => appendFormGalleryRow(imgItem));
 
   // Wardrobe
   clearFormSwatches();
@@ -529,6 +681,7 @@ function exitEditMode() {
   if (cancelEditBtn) cancelEditBtn.hidden = true;
   formSection?.classList.remove('editing-mode');
   form?.reset();
+  clearFormGallery();
   clearFormSwatches();
   clearFormAnimals();
   if (storyInput && activeStoryTab !== 'all' && activeStoryTab !== '__unassigned__') {
@@ -703,6 +856,7 @@ function renderCharacters() {
       char.occupation,
       char.birthday,
       char.alignment,
+      ...(char.gallery || []).map((g) => g.description),
       ...(char.palette || []).map((s) => `${s.hex} ${s.label}`),
       ...(char.animals || []).map((a) => `${a.name} ${a.species} ${a.appearance}`),
       ...(char.relationships || []).map((r) => `${r.target} ${r.note}`),
@@ -753,12 +907,50 @@ function renderCharacters() {
     const charStatus = char.status || 'alive';
     const statusText = statusLabels[charStatus] || '✨ Alive';
 
-    const avatarHtml = isSafeImageSrc(char.image)
-      ? `<img class="char-avatar" src="${escapeHtml(char.image)}" alt="${escapeHtml(char.name)}" onerror="this.outerHTML='<div class=\\'char-avatar-fallback\\'>🐱</div>'" />`
+    const gallery = Array.isArray(char.gallery) ? char.gallery : [];
+    const primaryImageSrc = isSafeImageSrc(char.image)
+      ? char.image
+      : gallery[0]?.src || '';
+
+    const avatarHtml = isSafeImageSrc(primaryImageSrc)
+      ? `<img class="char-avatar" src="${escapeHtml(primaryImageSrc)}" alt="${escapeHtml(char.name)}" onerror="this.outerHTML='<div class=\\'char-avatar-fallback\\'>🐱</div>'" />`
       : `<div class="char-avatar-fallback">🐱</div>`;
 
     const palette = Array.isArray(char.palette) ? char.palette : [];
     const animals = Array.isArray(char.animals) ? char.animals : [];
+
+    const galleryHtml = gallery.length
+      ? `<div class="card-gallery-grid">
+          ${gallery
+            .map((item) => {
+              const isEditingCaption = editingGalleryItemIds.has(item.id);
+              return `
+                <div class="gallery-card-item">
+                  <div class="gallery-img-wrap" onclick="openLightbox(${char.id}, ${item.id})" title="Click to enlarge">
+                    <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.description || char.name)}" />
+                    <div class="gallery-item-actions" onclick="event.stopPropagation()">
+                      <button type="button" class="gallery-overlay-btn" onclick="toggleGalleryDescEdit(${item.id})" title="Edit description">✏️</button>
+                      <button type="button" class="gallery-overlay-btn" onclick="deleteGalleryItem(${char.id}, ${item.id})" title="Remove image">✕</button>
+                    </div>
+                  </div>
+                  <div class="gallery-caption-area">
+                    ${
+                      isEditingCaption
+                        ? `<form class="inline-desc-edit" onsubmit="saveGalleryItemDesc(event, ${char.id}, ${item.id})">
+                            <textarea name="description" rows="2" placeholder="Describe this image...">${escapeHtml(item.description || '')}</textarea>
+                            <button type="submit" class="mini-save-btn">Save ✨</button>
+                          </form>`
+                        : item.description
+                        ? `<p>${escapeHtml(item.description)}</p>`
+                        : `<p class="muted-empty">No description yet.</p>`
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>`
+      : `<p class="muted-empty">No gallery images yet—click “+ Add Image” above to upload art or paste image URLs with descriptions!</p>`;
 
     const animalsListHtml = animals.length
       ? `<ul class="animal-list">
@@ -838,6 +1030,24 @@ function renderCharacters() {
           ${char.personality ? `<p class="char-detail"><strong>Personality:</strong> ${escapeHtml(char.personality)}</p>` : ''}
           ${char.notes ? `<p class="char-detail"><strong>Notes:</strong> ${escapeHtml(char.notes)}</p>` : ''}
           ${!char.quote && !char.powers && !char.appearance && !char.personality && !char.notes ? `<p class="muted-empty">No bio details yet—click ✏️ to fill in their appearance, powers, or notes.</p>` : ''}
+        </div>
+      `;
+    } else if (currentTab === 'gallery') {
+      tabContentHtml = `
+        <div class="card-tab-panel">
+          <div class="section-header">
+            <h4>🖼️ Image Gallery</h4>
+            <button type="button" class="toggle-mini-btn" onclick="toggleMiniForm('gallery-form-${char.id}')">+ Add Image</button>
+          </div>
+
+          <form id="gallery-form-${char.id}" class="mini-form" onsubmit="addGalleryItemToCard(event, ${char.id})">
+            <input type="url" name="imageUrl" placeholder="Paste image URL (https://...) or choose file below" />
+            <input type="file" name="imageFile" accept="image/*" />
+            <textarea name="description" rows="2" placeholder="Description for this image (e.g., Formal outfit, younger self, magic form)..."></textarea>
+            <button type="submit" class="mini-save-btn">Save to Gallery ✨</button>
+          </form>
+
+          ${galleryHtml}
         </div>
       `;
     } else if (currentTab === 'wardrobe') {
@@ -1173,6 +1383,7 @@ function renderCharacters() {
       <!-- Character Card Tabs -->
       <div class="card-tabs" role="tablist">
         <button type="button" class="card-tab-btn ${currentTab === 'profile' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'profile')">✨ Profile</button>
+        <button type="button" class="card-tab-btn ${currentTab === 'gallery' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'gallery')">🖼️ Gallery${gallery.length ? ` (${gallery.length})` : ''}</button>
         <button type="button" class="card-tab-btn ${currentTab === 'wardrobe' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'wardrobe')">👗 Wardrobe</button>
         <button type="button" class="card-tab-btn ${currentTab === 'daily' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'daily')">☕ Daily Life</button>
         <button type="button" class="card-tab-btn ${currentTab === 'deepdive' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'deepdive')">🧠 Deep Dive</button>
@@ -1198,6 +1409,78 @@ function deleteCharacter(id) {
   } else {
     renderCharacters();
   }
+}
+
+// Card Gallery Actions
+async function addGalleryItemToCard(event, charId) {
+  event.preventDefault();
+  const formEl = event.target;
+  const char = characters.find((c) => c.id === charId);
+  if (!char) return;
+
+  const urlVal = (formEl.imageUrl?.value || '').trim();
+  const file = formEl.imageFile?.files?.[0];
+  const description = (formEl.description?.value || '').trim();
+
+  let src = '';
+  if (file) {
+    try {
+      src = await resizeImageFile(file, 450);
+    } catch {
+      showToast('⚠️ Could not read that image file.');
+      return;
+    }
+  } else if (isSafeImageSrc(urlVal)) {
+    src = urlVal;
+  }
+
+  if (!src) {
+    showToast('🖼️ Please paste a valid image URL or upload an image file.');
+    return;
+  }
+
+  if (!Array.isArray(char.gallery)) char.gallery = [];
+  char.gallery.push({
+    id: Date.now(),
+    src,
+    description,
+  });
+
+  saveCharacters();
+  renderCharacters();
+}
+
+function toggleGalleryDescEdit(imgId) {
+  if (editingGalleryItemIds.has(imgId)) {
+    editingGalleryItemIds.delete(imgId);
+  } else {
+    editingGalleryItemIds.add(imgId);
+  }
+  renderCharacters();
+}
+
+function saveGalleryItemDesc(event, charId, imgId) {
+  event.preventDefault();
+  const char = characters.find((c) => c.id === charId);
+  if (!char || !Array.isArray(char.gallery)) return;
+
+  const item = char.gallery.find((g) => g.id === imgId);
+  if (item) {
+    item.description = (event.target.description?.value || '').trim();
+  }
+  editingGalleryItemIds.delete(imgId);
+  saveCharacters();
+  renderCharacters();
+}
+
+function deleteGalleryItem(charId, imgId) {
+  const char = characters.find((c) => c.id === charId);
+  if (!char || !Array.isArray(char.gallery)) return;
+
+  char.gallery = char.gallery.filter((g) => g.id !== imgId);
+  editingGalleryItemIds.delete(imgId);
+  saveCharacters();
+  renderCharacters();
 }
 
 function updateWardrobe(event, charId) {
@@ -1445,6 +1728,7 @@ form?.addEventListener('submit', (e) => {
     status: document.getElementById('char-status')?.value || 'alive',
     role: getVal('char-role'),
     age: getVal('char-age'),
+    gallery: getFormGallery(),
     palette: getFormSwatches(),
     outfitCasual: getVal('char-outfit-casual'),
     outfitFormal: getVal('char-outfit-formal'),
@@ -1499,6 +1783,7 @@ form?.addEventListener('submit', (e) => {
   saveCharacters();
   renderCharacters();
   form.reset();
+  clearFormGallery();
   clearFormSwatches();
   clearFormAnimals();
   if (storyInput && activeStoryTab !== 'all' && activeStoryTab !== '__unassigned__') {
