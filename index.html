@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Character Tracker ✨🐱</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="glitter-bg"></div>
+
+  <header class="cat-header">
+    <div class="cat-ears">
+      <h1>✨ Story Character Tracker ✨</h1>
+      <p>Keep track of your cast, psychology, worldbuilding, animals & chapter arcs 🐾</p>
+      <div class="header-toggles">
+        <button type="button" id="theme-toggle-btn" class="sparkle-toggle-btn" title="Switch between Pastel Day and Neon Night Mode">
+          🌙 Neon Night Mode
+        </button>
+        <button type="button" id="glitter-toggle-btn" class="sparkle-toggle-btn" title="Toggle cursor glitter trail">
+          ✨ Cursor Glitter: ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Collapsible Add / Edit Character Form -->
+    <section id="form-section" class="card form-card">
+      <div class="form-card-header">
+        <h2 id="form-title">🐱 Add a New Character</h2>
+        <button
+          type="button"
+          id="toggle-form-btn"
+          class="collapse-form-btn"
+          aria-expanded="true"
+          aria-controls="form-body"
+        >
+          ▲ Hide Form
+        </button>
+      </div>
+
+      <div id="form-body" class="form-body">
+        <form id="character-form">
+          <div class="input-row">
+            <div class="input-group">
+              <label for="char-name">Name</label>
+              <input type="text" id="char-name" placeholder="e.g., Luna Velvet" required />
+            </div>
+            <div class="input-group">
+              <label for="char-pronouns">Pronouns</label>
+              <input
+                type="text"
+                id="char-pronouns"
+                list="pronoun-options"
+                placeholder="e.g., she/her, he/him, they/them"
+              />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label for="char-story">Story / Universe</label>
+              <input
+                type="text"
+                id="char-story"
+                list="story-names"
+                placeholder="e.g., Starlight Academy, Main Fic..."
+              />
+            </div>
+            <div class="input-group">
+              <label for="char-status">Status Tag</label>
+              <select id="char-status">
+                <option value="alive">✨ Alive</option>
+                <option value="missing">🌙 Missing</option>
+                <option value="unknown">🔮 Unknown</option>
+                <option value="villain">🖤 Corrupted / Antagonist</option>
+                <option value="deceased">💔 Deceased</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label for="char-role">Role</label>
+              <input type="text" id="char-role" placeholder="e.g., Protagonist, Rival" />
+            </div>
+            <div class="input-group">
+              <label for="char-age">Age / Species</label>
+              <input type="text" id="char-age" placeholder="e.g., 21 / Witch" />
+            </div>
+          </div>
+
+          <!-- Portrait Upload or URL -->
+          <div class="input-group">
+            <label>Character Portrait (Optional)</label>
+            <div class="portrait-picker">
+              <div id="portrait-preview" class="portrait-preview">🐱</div>
+              <div class="portrait-inputs">
+                <input type="url" id="char-image-url" placeholder="Paste an image URL (https://...)" />
+                <div class="file-row">
+                  <label for="char-image-file" class="upload-pill">📷 Upload Image</label>
+                  <input type="file" id="char-image-file" accept="image/*" hidden />
+                  <button type="button" id="clear-image-btn" class="clear-img-btn" hidden>Remove</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Love Interest Sub-Box -->
+          <div class="sub-box love-box">
+            <h3>💖 Love Interest</h3>
+            <div class="input-row">
+              <div class="input-group no-margin">
+                <label for="char-love-interest">Love Interest Name</label>
+                <input
+                  type="text"
+                  id="char-love-interest"
+                  list="character-names"
+                  placeholder="e.g., Orion Nightshade (or None)"
+                />
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-love-note">Dynamic / Romance Notes</label>
+                <input
+                  type="text"
+                  id="char-love-note"
+                  placeholder="e.g., Rivals to lovers, secret crush, soulmates..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Animals / Companions Sub-Box -->
+          <div class="sub-box animal-box">
+            <div class="sub-box-header">
+              <h3>🐾 Animals & Companions</h3>
+              <button type="button" id="add-form-animal-btn" class="toggle-mini-btn">+ Add Animal</button>
+            </div>
+            <div id="form-animals-list" class="form-animals-list"></div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label for="char-powers">Powers / Abilities</label>
+              <input type="text" id="char-powers" placeholder="e.g., Starlight magic, telepathy, shadow step..." />
+            </div>
+            <div class="input-group">
+              <label for="char-quote">Signature Quote</label>
+              <input type="text" id="char-quote" placeholder="e.g., Even the darkest night answers to the stars." />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="char-appearance">Appearance</label>
+            <textarea id="char-appearance" rows="2" placeholder="Hair, eyes, style, signature items..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label for="char-personality">Personality & Traits</label>
+            <textarea id="char-personality" rows="2" placeholder="Stubborn, kind, secretly terrified of spiders..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label for="char-notes">Backstory & Notes</label>
+            <textarea id="char-notes" rows="3" placeholder="Goals, secrets, plot hooks..."></textarea>
+          </div>
+
+          <!-- Deep Dive / Writing Sub-Box -->
+          <div class="sub-box deep-dive-box">
+            <h3>🧠 Deep Dive & Writing</h3>
+
+            <p class="sub-box-section-label">💜 Core Plot & Psychology</p>
+            <div class="input-row">
+              <div class="input-group">
+                <label for="char-desire">Deepest Desire / Goal</label>
+                <textarea id="char-desire" rows="2" placeholder="What they want more than anything else in the story..."></textarea>
+              </div>
+              <div class="input-group">
+                <label for="char-fear">Greatest Fear</label>
+                <textarea id="char-fear" rows="2" placeholder="What holds them back or makes them panic..."></textarea>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label for="char-flaw">Biggest Flaw / Weakness</label>
+                <textarea id="char-flaw" rows="2" placeholder="Physical vulnerabilities (power drawbacks) & emotional blind spots..."></textarea>
+              </div>
+              <div class="input-group">
+                <label for="char-secret">Darkest Secret</label>
+                <textarea id="char-secret" rows="2" placeholder="Something they are actively hiding from the rest of the cast..."></textarea>
+              </div>
+            </div>
+
+            <p class="sub-box-section-label">🏰 Worldbuilding & Background</p>
+            <div class="input-row">
+              <div class="input-group">
+                <label for="char-faction">Faction / House / Allegiance</label>
+                <input type="text" id="char-faction" placeholder="e.g., House Astra, Silver Coven, Rebel Fleet..." />
+              </div>
+              <div class="input-group">
+                <label for="char-origin">Hometown / Origin</label>
+                <input type="text" id="char-origin" placeholder="e.g., Port Moonfall, Lower Ward..." />
+              </div>
+            </div>
+
+            <div class="input-row-three">
+              <div class="input-group no-margin">
+                <label for="char-occupation">Occupation / Title</label>
+                <input type="text" id="char-occupation" placeholder="e.g., Royal Archivist, Knight" />
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-birthday">Birthday & Zodiac</label>
+                <input type="text" id="char-birthday" placeholder="e.g., Oct 31 • Scorpio" />
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-alignment">Moral Alignment</label>
+                <input
+                  type="text"
+                  id="char-alignment"
+                  list="alignment-options"
+                  placeholder="e.g., Chaotic Good, Anti-hero"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="glitter-btn">✨ Save Character 🐾</button>
+            <button type="button" id="cancel-edit-btn" class="cancel-edit-btn" hidden>Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Character List, Story Tabs, Search & Backup Toolbar -->
+    <section class="roster-section">
+      <div class="roster-top">
+        <div>
+          <h2>🐾 Your Characters</h2>
+          <p id="char-count" class="char-count">0 characters</p>
+        </div>
+
+        <div class="backup-actions">
+          <button type="button" id="export-btn" class="action-pill">💾 Export Backup</button>
+          <label for="import-file" class="action-pill">📂 Import Backup</label>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div id="status-toast" class="status-toast" hidden></div>
+
+      <!-- Story / Universe Tabs -->
+      <div id="story-tabs" class="story-tabs" role="tablist" aria-label="Filter by story or universe"></div>
+
+      <div class="filter-bar">
+        <input
+          type="search"
+          id="search-input"
+          placeholder="🔍 Search by name, faction, secrets, animals, powers, or notes..."
+        />
+        <select id="role-filter" aria-label="Filter by role">
+          <option value="all">✨ All Roles</option>
+        </select>
+        <select id="status-filter" aria-label="Filter by status">
+          <option value="all">💖 All Statuses</option>
+          <option value="alive">✨ Alive</option>
+          <option value="missing">🌙 Missing</option>
+          <option value="unknown">🔮 Unknown</option>
+          <option value="villain">🖤 Corrupted / Antagonist</option>
+          <option value="deceased">💔 Deceased</option>
+        </select>
+      </div>
+
+      <div id="character-list" class="character-grid"></div>
+    </section>
+  </main>
+
+  <!-- Auto-suggestions -->
+  <datalist id="character-names"></datalist>
+  <datalist id="story-names"></datalist>
+  <datalist id="pronoun-options">
+    <option value="she/her"></option>
+    <option value="he/him"></option>
+    <option value="they/them"></option>
+    <option value="she/they"></option>
+    <option value="he/they"></option>
+    <option value="any pronouns"></option>
+  </datalist>
+  <datalist id="alignment-options">
+    <option value="Lawful Good"></option>
+    <option value="Neutral Good"></option>
+    <option value="Chaotic Good"></option>
+    <option value="Lawful Neutral"></option>
+    <option value="True Neutral"></option>
+    <option value="Chaotic Neutral"></option>
+    <option value="Lawful Evil"></option>
+    <option value="Neutral Evil"></option>
+    <option value="Chaotic Evil"></option>
+    <option value="Anti-Hero"></option>
+  </datalist>
+
+  <script src="script.js"></script>
+</body>
+</html>
