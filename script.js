@@ -12,6 +12,9 @@ const storyDatalist = document.getElementById('story-names');
 const storyTabsContainer = document.getElementById('story-tabs');
 const storyInput = document.getElementById('char-story');
 
+const addFormSwatchBtn = document.getElementById('add-form-swatch-btn');
+const formSwatchesList = document.getElementById('form-swatches-list');
+
 const addFormAnimalBtn = document.getElementById('add-form-animal-btn');
 const formAnimalsList = document.getElementById('form-animals-list');
 
@@ -81,6 +84,27 @@ themeToggleBtn?.addEventListener('click', () => {
   localStorage.setItem('characterTrackerTheme', nextTheme);
 });
 
+function sanitizeHexColor(hex) {
+  if (typeof hex !== 'string') return '#ff77b7';
+  const cleaned = hex.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) return cleaned.toUpperCase();
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return `#${cleaned.toUpperCase()}`;
+  return '#FF77B7';
+}
+
+function normalizeSwatches(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((s) => {
+      if (!s || typeof s !== 'object') return null;
+      return {
+        hex: sanitizeHexColor(s.hex),
+        label: (s.label || '').trim(),
+      };
+    })
+    .filter(Boolean);
+}
+
 function normalizeCharacter(char, fallbackId) {
   return {
     id: char.id || fallbackId || Date.now(),
@@ -90,9 +114,22 @@ function normalizeCharacter(char, fallbackId) {
     status: statusLabels[char.status] ? char.status : 'alive',
     role: (char.role || '').trim(),
     age: (char.age || '').trim(),
+    // Wardrobe & Color Palette
+    palette: normalizeSwatches(char.palette),
+    outfitCasual: (char.outfitCasual || '').trim(),
+    outfitFormal: (char.outfitFormal || '').trim(),
+    outfitBattle: (char.outfitBattle || '').trim(),
+    // Daily Life
+    allergies: (char.allergies || '').trim(),
+    favColor: (char.favColor || '').trim(),
+    favPlace: (char.favPlace || '').trim(),
+    instruments: (char.instruments || '').trim(),
+    education: (char.education || '').trim(),
+    // Love Interest & Animals
     loveInterest: (char.loveInterest || '').trim(),
     loveNote: (char.loveNote || '').trim(),
     animals: Array.isArray(char.animals) ? char.animals : [],
+    // Bio
     powers: (char.powers || '').trim(),
     quote: (char.quote || '').trim(),
     image: char.image || '',
@@ -208,6 +245,18 @@ function showToast(message) {
   }, 4000);
 }
 
+function copyHexColor(hex) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(hex).then(() => {
+      showToast(`🎨 Copied ${hex} to clipboard!`);
+    }).catch(() => {
+      showToast(`🎨 Color code: ${hex}`);
+    });
+  } else {
+    showToast(`🎨 Color code: ${hex}`);
+  }
+}
+
 function saveCharacters() {
   try {
     localStorage.setItem('storyCharacters', JSON.stringify(characters));
@@ -215,6 +264,70 @@ function saveCharacters() {
     showToast('⚠️ Storage is full! Try exporting a backup or using smaller portrait images.');
   }
 }
+
+// Form Color Swatch Builder Helpers
+const defaultSwatchPresets = [
+  { hex: '#FF77B7', label: 'Primary' },
+  { hex: '#A855F7', label: 'Accent' },
+  { hex: '#1E1B4B', label: 'Shadow' },
+];
+
+function appendFormSwatchRow(swatch = {}) {
+  if (!formSwatchesList) return;
+  const initialHex = sanitizeHexColor(swatch.hex || '#FF77B7');
+  const row = document.createElement('div');
+  row.className = 'form-swatch-row';
+
+  row.innerHTML = `
+    <input type="color" class="swatch-color-picker" value="${initialHex}" title="Pick swatch color" />
+    <input type="text" class="swatch-hex-input" value="${initialHex}" maxlength="7" placeholder="#FF77B7" />
+    <input type="text" class="swatch-label-input" value="${escapeHtml(swatch.label || '')}" placeholder="e.g., Eyes, Cloak" />
+    <button type="button" class="small-delete remove-form-swatch" title="Remove color">✕</button>
+  `;
+
+  const picker = row.querySelector('.swatch-color-picker');
+  const hexInput = row.querySelector('.swatch-hex-input');
+
+  picker?.addEventListener('input', () => {
+    if (hexInput) hexInput.value = picker.value.toUpperCase();
+  });
+
+  hexInput?.addEventListener('input', () => {
+    const val = hexInput.value.trim();
+    if (/^#?[0-9a-fA-F]{6}$/.test(val) && picker) {
+      picker.value = sanitizeHexColor(val);
+    }
+  });
+
+  row.querySelector('.remove-form-swatch')?.addEventListener('click', () => {
+    row.remove();
+  });
+
+  formSwatchesList.appendChild(row);
+}
+
+function getFormSwatches() {
+  if (!formSwatchesList) return [];
+  const rows = Array.from(formSwatchesList.querySelectorAll('.form-swatch-row'));
+  return rows.map((row) => {
+    const hexRaw = row.querySelector('.swatch-hex-input')?.value || row.querySelector('.swatch-color-picker')?.value || '#FF77B7';
+    const label = (row.querySelector('.swatch-label-input')?.value || '').trim();
+    return {
+      hex: sanitizeHexColor(hexRaw),
+      label,
+    };
+  });
+}
+
+function clearFormSwatches() {
+  if (formSwatchesList) formSwatchesList.innerHTML = '';
+}
+
+addFormSwatchBtn?.addEventListener('click', () => {
+  const existingCount = formSwatchesList?.querySelectorAll('.form-swatch-row').length || 0;
+  const preset = defaultSwatchPresets[existingCount % defaultSwatchPresets.length];
+  appendFormSwatchRow({ hex: preset.hex, label: '' });
+});
 
 // Form Animal Builder Helpers
 function appendFormAnimalRow(animal = {}) {
@@ -357,6 +470,22 @@ function startEditCharacter(id) {
   setVal('char-status', char.status || 'alive');
   setVal('char-role', char.role || '');
   setVal('char-age', char.age || '');
+
+  // Wardrobe
+  clearFormSwatches();
+  (char.palette || []).forEach((sw) => appendFormSwatchRow(sw));
+  setVal('char-outfit-casual', char.outfitCasual || '');
+  setVal('char-outfit-formal', char.outfitFormal || '');
+  setVal('char-outfit-battle', char.outfitBattle || '');
+
+  // Daily Life
+  setVal('char-fav-color', char.favColor || '');
+  setVal('char-fav-place', char.favPlace || '');
+  setVal('char-allergies', char.allergies || '');
+  setVal('char-instruments', char.instruments || '');
+  setVal('char-education', char.education || '');
+
+  // Love Interest & Bio
   setVal('char-love-interest', char.loveInterest || '');
   setVal('char-love-note', char.loveNote || '');
   setVal('char-powers', char.powers || '');
@@ -400,6 +529,7 @@ function exitEditMode() {
   if (cancelEditBtn) cancelEditBtn.hidden = true;
   formSection?.classList.remove('editing-mode');
   form?.reset();
+  clearFormSwatches();
   clearFormAnimals();
   if (storyInput && activeStoryTab !== 'all' && activeStoryTab !== '__unassigned__') {
     storyInput.value = activeStoryTab;
@@ -549,6 +679,14 @@ function renderCharacters() {
       statusLabels[charStatus] || '',
       char.role,
       char.age,
+      char.outfitCasual,
+      char.outfitFormal,
+      char.outfitBattle,
+      char.allergies,
+      char.favColor,
+      char.favPlace,
+      char.instruments,
+      char.education,
       char.loveInterest,
       char.loveNote,
       char.powers,
@@ -565,6 +703,7 @@ function renderCharacters() {
       char.occupation,
       char.birthday,
       char.alignment,
+      ...(char.palette || []).map((s) => `${s.hex} ${s.label}`),
       ...(char.animals || []).map((a) => `${a.name} ${a.species} ${a.appearance}`),
       ...(char.relationships || []).map((r) => `${r.target} ${r.note}`),
       ...(char.chapters || []).map((ch) => `${ch.chapter} ${ch.change}`),
@@ -618,7 +757,9 @@ function renderCharacters() {
       ? `<img class="char-avatar" src="${escapeHtml(char.image)}" alt="${escapeHtml(char.name)}" onerror="this.outerHTML='<div class=\\'char-avatar-fallback\\'>🐱</div>'" />`
       : `<div class="char-avatar-fallback">🐱</div>`;
 
+    const palette = Array.isArray(char.palette) ? char.palette : [];
     const animals = Array.isArray(char.animals) ? char.animals : [];
+
     const animalsListHtml = animals.length
       ? `<ul class="animal-list">
           ${animals
@@ -683,6 +824,8 @@ function renderCharacters() {
 
     const hasPsych = char.desire || char.fear || char.flaw || char.secret;
     const hasWorld = char.faction || char.origin || char.occupation || char.birthday || char.alignment;
+    const hasOutfits = char.outfitCasual || char.outfitFormal || char.outfitBattle;
+    const hasDaily = char.allergies || char.favColor || char.favPlace || char.instruments || char.education;
 
     let tabContentHtml = '';
 
@@ -695,6 +838,127 @@ function renderCharacters() {
           ${char.personality ? `<p class="char-detail"><strong>Personality:</strong> ${escapeHtml(char.personality)}</p>` : ''}
           ${char.notes ? `<p class="char-detail"><strong>Notes:</strong> ${escapeHtml(char.notes)}</p>` : ''}
           ${!char.quote && !char.powers && !char.appearance && !char.personality && !char.notes ? `<p class="muted-empty">No bio details yet—click ✏️ to fill in their appearance, powers, or notes.</p>` : ''}
+        </div>
+      `;
+    } else if (currentTab === 'wardrobe') {
+      tabContentHtml = `
+        <div class="card-tab-panel">
+          <div class="section-header">
+            <h4>👗 Wardrobe & Color Palette</h4>
+            <button type="button" class="toggle-mini-btn" onclick="toggleMiniForm('wardrobe-form-${char.id}')">✏️ Edit</button>
+          </div>
+
+          <form id="wardrobe-form-${char.id}" class="mini-form" onsubmit="updateWardrobe(event, ${char.id})">
+            <span class="mini-form-label">🎨 Add a Signature Color Swatch (Optional)</span>
+            <div class="mini-swatch-row">
+              <input type="color" name="newHexPicker" value="#FF77B7" class="swatch-color-picker" oninput="this.nextElementSibling.value = this.value.toUpperCase()" />
+              <input type="text" name="newHex" placeholder="#FF77B7" maxlength="7" class="swatch-hex-input" />
+              <input type="text" name="newHexLabel" placeholder="Label (e.g., Eyes, Cloak)" class="swatch-label-input" />
+            </div>
+
+            <span class="mini-form-label">👕 Outfits</span>
+            <textarea name="outfitCasual" rows="2" placeholder="Casual outfit...">${escapeHtml(char.outfitCasual || '')}</textarea>
+            <textarea name="outfitFormal" rows="2" placeholder="Formal / Gala outfit...">${escapeHtml(char.outfitFormal || '')}</textarea>
+            <textarea name="outfitBattle" rows="2" placeholder="Battle gear / Mission outfit...">${escapeHtml(char.outfitBattle || '')}</textarea>
+            <button type="submit" class="mini-save-btn">Save Wardrobe ✨</button>
+          </form>
+
+          <div class="palette-strip-box">
+            <span class="palette-strip-label">🎨 Signature Color Palette (click a swatch to copy hex)</span>
+            ${
+              palette.length
+                ? `<div class="palette-strip">
+                    ${palette
+                      .map(
+                        (sw, swIdx) => `
+                      <div class="swatch-chip" onclick="copyHexColor('${escapeHtml(sw.hex)}')" title="Click to copy ${escapeHtml(sw.hex)}">
+                        <span class="swatch-dot" style="background: ${escapeHtml(sw.hex)};"></span>
+                        ${sw.label ? `<span>${escapeHtml(sw.label)}</span>` : ''}
+                        <span class="swatch-hex">${escapeHtml(sw.hex)}</span>
+                        <button type="button" class="small-delete" onclick="event.stopPropagation(); deleteSwatch(${char.id}, ${swIdx})" title="Remove color">✕</button>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>`
+                : `<p class="muted-empty">No color swatches added yet—click Edit above to pick signature colors!</p>`
+            }
+          </div>
+
+          ${
+            hasOutfits
+              ? `
+                ${
+                  char.outfitCasual
+                    ? `<div class="outfit-card casual">
+                        <div class="outfit-title">👕 Casual Outfit</div>
+                        <p class="outfit-desc">${escapeHtml(char.outfitCasual)}</p>
+                      </div>`
+                    : ''
+                }
+                ${
+                  char.outfitFormal
+                    ? `<div class="outfit-card formal">
+                        <div class="outfit-title">✨ Formal / Gala Outfit</div>
+                        <p class="outfit-desc">${escapeHtml(char.outfitFormal)}</p>
+                      </div>`
+                    : ''
+                }
+                ${
+                  char.outfitBattle
+                    ? `<div class="outfit-card battle">
+                        <div class="outfit-title">⚔️ Battle Gear / Mission</div>
+                        <p class="outfit-desc">${escapeHtml(char.outfitBattle)}</p>
+                      </div>`
+                    : ''
+                }
+              `
+              : `<p class="muted-empty">No outfits described yet—click Edit above to add Casual, Formal, or Battle Gear!</p>`
+          }
+        </div>
+      `;
+    } else if (currentTab === 'daily') {
+      tabContentHtml = `
+        <div class="card-tab-panel">
+          <div class="section-header">
+            <h4>☕ Daily Life</h4>
+            <button type="button" class="toggle-mini-btn" onclick="toggleMiniForm('daily-form-${char.id}')">✏️ Edit</button>
+          </div>
+
+          <form id="daily-form-${char.id}" class="mini-form" onsubmit="updateDailyLife(event, ${char.id})">
+            <input type="text" name="favColor" placeholder="What is their favourite colour?" value="${escapeHtml(char.favColor || '')}" />
+            <input type="text" name="favPlace" placeholder="What is their favourite place to be?" value="${escapeHtml(char.favPlace || '')}" />
+            <input type="text" name="allergies" placeholder="Do they have any allergies?" value="${escapeHtml(char.allergies || '')}" />
+            <input type="text" name="instruments" placeholder="Do they play any instruments?" value="${escapeHtml(char.instruments || '')}" />
+            <input type="text" name="education" placeholder="What is their educational background?" value="${escapeHtml(char.education || '')}" />
+            <button type="submit" class="mini-save-btn">Save Daily Life ✨</button>
+          </form>
+
+          ${
+            hasDaily
+              ? `<div class="daily-grid">
+                  <div class="daily-item">
+                    <span class="daily-label">🎨 Favourite Colour</span>
+                    <span class="daily-value">${escapeHtml(char.favColor || '—')}</span>
+                  </div>
+                  <div class="daily-item">
+                    <span class="daily-label">🤧 Allergies</span>
+                    <span class="daily-value">${escapeHtml(char.allergies || '—')}</span>
+                  </div>
+                  <div class="daily-item full-span">
+                    <span class="daily-label">📍 Favourite Place to Be</span>
+                    <span class="daily-value">${escapeHtml(char.favPlace || '—')}</span>
+                  </div>
+                  <div class="daily-item">
+                    <span class="daily-label">🎶 Instruments</span>
+                    <span class="daily-value">${escapeHtml(char.instruments || '—')}</span>
+                  </div>
+                  <div class="daily-item">
+                    <span class="daily-label">🎓 Educational Background</span>
+                    <span class="daily-value">${escapeHtml(char.education || '—')}</span>
+                  </div>
+                </div>`
+              : `<p class="muted-empty">No daily life details yet—click Edit above to add their favourite colour, place, allergies, instruments, or education!</p>`
+          }
         </div>
       `;
     } else if (currentTab === 'deepdive') {
@@ -909,6 +1173,8 @@ function renderCharacters() {
       <!-- Character Card Tabs -->
       <div class="card-tabs" role="tablist">
         <button type="button" class="card-tab-btn ${currentTab === 'profile' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'profile')">✨ Profile</button>
+        <button type="button" class="card-tab-btn ${currentTab === 'wardrobe' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'wardrobe')">👗 Wardrobe</button>
+        <button type="button" class="card-tab-btn ${currentTab === 'daily' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'daily')">☕ Daily Life</button>
         <button type="button" class="card-tab-btn ${currentTab === 'deepdive' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'deepdive')">🧠 Deep Dive</button>
         <button type="button" class="card-tab-btn ${currentTab === 'animals' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'animals')">🐾 Animals${animals.length ? ` (${animals.length})` : ''}</button>
         <button type="button" class="card-tab-btn ${currentTab === 'love' ? 'active' : ''}" onclick="switchCardTab(${char.id}, 'love')">💖 Love Interest</button>
@@ -932,6 +1198,57 @@ function deleteCharacter(id) {
   } else {
     renderCharacters();
   }
+}
+
+function updateWardrobe(event, charId) {
+  event.preventDefault();
+  const formEl = event.target;
+  const char = characters.find((c) => c.id === charId);
+  if (!char) return;
+
+  if (!Array.isArray(char.palette)) char.palette = [];
+
+  const typedHex = (formEl.newHex?.value || '').trim();
+  const label = (formEl.newHexLabel?.value || '').trim();
+  if (typedHex || label) {
+    const hexSource = typedHex || formEl.newHexPicker?.value || '#FF77B7';
+    char.palette.push({
+      hex: sanitizeHexColor(hexSource),
+      label,
+    });
+  }
+
+  char.outfitCasual = formEl.outfitCasual.value.trim();
+  char.outfitFormal = formEl.outfitFormal.value.trim();
+  char.outfitBattle = formEl.outfitBattle.value.trim();
+
+  saveCharacters();
+  renderCharacters();
+}
+
+function deleteSwatch(charId, swatchIndex) {
+  const char = characters.find((c) => c.id === charId);
+  if (!char || !Array.isArray(char.palette)) return;
+
+  char.palette.splice(swatchIndex, 1);
+  saveCharacters();
+  renderCharacters();
+}
+
+function updateDailyLife(event, charId) {
+  event.preventDefault();
+  const formEl = event.target;
+  const char = characters.find((c) => c.id === charId);
+  if (!char) return;
+
+  char.favColor = formEl.favColor.value.trim();
+  char.favPlace = formEl.favPlace.value.trim();
+  char.allergies = formEl.allergies.value.trim();
+  char.instruments = formEl.instruments.value.trim();
+  char.education = formEl.education.value.trim();
+
+  saveCharacters();
+  renderCharacters();
 }
 
 function updateDeepDive(event, charId) {
@@ -1128,6 +1445,15 @@ form?.addEventListener('submit', (e) => {
     status: document.getElementById('char-status')?.value || 'alive',
     role: getVal('char-role'),
     age: getVal('char-age'),
+    palette: getFormSwatches(),
+    outfitCasual: getVal('char-outfit-casual'),
+    outfitFormal: getVal('char-outfit-formal'),
+    outfitBattle: getVal('char-outfit-battle'),
+    favColor: getVal('char-fav-color'),
+    favPlace: getVal('char-fav-place'),
+    allergies: getVal('char-allergies'),
+    instruments: getVal('char-instruments'),
+    education: getVal('char-education'),
     loveInterest: getVal('char-love-interest'),
     loveNote: getVal('char-love-note'),
     animals: getFormAnimals(),
@@ -1173,6 +1499,7 @@ form?.addEventListener('submit', (e) => {
   saveCharacters();
   renderCharacters();
   form.reset();
+  clearFormSwatches();
   clearFormAnimals();
   if (storyInput && activeStoryTab !== 'all' && activeStoryTab !== '__unassigned__') {
     storyInput.value = activeStoryTab;

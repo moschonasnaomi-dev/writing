@@ -15,7 +15,7 @@
   <header class="cat-header">
     <div class="cat-ears">
       <h1>✨ Story Character Tracker ✨</h1>
-      <p>Keep track of your cast, psychology, worldbuilding, animals & chapter arcs 🐾</p>
+      <p>Keep track of your cast, wardrobe palettes, daily life, animals & chapter arcs 🐾</p>
       <div class="header-toggles">
         <button type="button" id="theme-toggle-btn" class="sparkle-toggle-btn" title="Switch between Pastel Day and Neon Night Mode">
           🌙 Neon Night Mode
@@ -106,6 +106,60 @@
                   <input type="file" id="char-image-file" accept="image/*" hidden />
                   <button type="button" id="clear-image-btn" class="clear-img-btn" hidden>Remove</button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wardrobe & Color Palette Sub-Box -->
+          <div class="sub-box wardrobe-box">
+            <div class="sub-box-header">
+              <h3>👗 Wardrobe & Color Palette</h3>
+              <button type="button" id="add-form-swatch-btn" class="toggle-mini-btn">+ Add Color Swatch</button>
+            </div>
+            <div id="form-swatches-list" class="form-swatches-list"></div>
+
+            <div class="input-row-three wardrobe-outfits-grid">
+              <div class="input-group no-margin">
+                <label for="char-outfit-casual">👕 Casual Outfit</label>
+                <textarea id="char-outfit-casual" rows="2" placeholder="Oversized lavender sweater, pleated skirt, combat boots..."></textarea>
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-outfit-formal">✨ Formal / Gala Outfit</label>
+                <textarea id="char-outfit-formal" rows="2" placeholder="Velvet midnight gown with silver star embroidery..."></textarea>
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-outfit-battle">⚔️ Battle Gear / Mission</label>
+                <textarea id="char-outfit-battle" rows="2" placeholder="Enchanted leather corset, hooded cloak, silver daggers..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Life Sub-Box -->
+          <div class="sub-box daily-box">
+            <h3>☕ Daily Life</h3>
+            <div class="input-row-three">
+              <div class="input-group">
+                <label for="char-fav-color">🎨 Favourite Colour</label>
+                <input type="text" id="char-fav-color" placeholder="e.g., Pastel lilac, crimson red" />
+              </div>
+              <div class="input-group">
+                <label for="char-fav-place">📍 Favourite Place to Be</label>
+                <input type="text" id="char-fav-place" placeholder="e.g., Rooftop greenhouse at midnight" />
+              </div>
+              <div class="input-group">
+                <label for="char-allergies">🤧 Any Allergies?</label>
+                <input type="text" id="char-allergies" placeholder="e.g., Pollen, silver, peanuts, or None" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group no-margin">
+                <label for="char-instruments">🎶 Instruments Played</label>
+                <input type="text" id="char-instruments" placeholder="e.g., Violin, piano, acoustic guitar, or None" />
+              </div>
+              <div class="input-group no-margin">
+                <label for="char-education">🎓 Educational Background</label>
+                <input type="text" id="char-education" placeholder="e.g., Royal Academy of Alchemy, self-taught..." />
               </div>
             </div>
           </div>
@@ -261,7 +315,7 @@
         <input
           type="search"
           id="search-input"
-          placeholder="🔍 Search by name, faction, secrets, animals, powers, or notes..."
+          placeholder="🔍 Search by name, outfits, daily life, faction, animals, powers, or notes..."
         />
         <select id="role-filter" aria-label="Filter by role">
           <option value="all">✨ All Roles</option>
