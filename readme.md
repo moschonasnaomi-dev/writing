@@ -5,32 +5,35 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Aesthetic](https://img.shields.io/badge/Theme-Pink%20%26%20Purple%20Glitter-ff77b7?style=for-the-badge)
 
-A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, worldbuilding notes, relationships, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
+A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, image galleries, wardrobe palettes, daily life trivia, worldbuilding notes, relationships, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
 
 ---
 
 ## ✨ Features
 
-### 🐾 Multi-Tab Character Cards
-Every character card includes dedicated tabs to keep detailed profiles clean and easy to read:
-- **✨ Profile:** Signature quote, powers & abilities, appearance, personality traits, and general backstory notes.
+### 🐾 9-Tab Character Cards
+Every character card organizes details into clean, interactive tabs so long profiles stay easy to browse:
+- **✨ Profile:** Main avatar, signature quote, powers & abilities, appearance, personality traits, and general backstory notes.
+- **🖼️ Gallery:** Upload multiple reference images or paste image URLs per character, attach a custom description to each image, edit captions inline, and click any image to open a full-size **Lightbox Viewer**.
+- **👗 Wardrobe:** Build a custom hex-color palette strip with clickable swatches (copies the hex code to your clipboard) and track **Casual**, **Formal / Gala**, and **Battle Gear / Mission** outfits.
+- **☕ Daily Life:** Track their favourite colour, favourite place to be, allergies, instruments played, and educational background.
 - **🧠 Deep Dive:**
   - *Core Plot & Psychology:* Deepest desire/goal, greatest fear, biggest flaw/weakness, and darkest secret.
   - *Worldbuilding & Background:* Faction/house/allegiance, hometown/origin, occupation/title, birthday & zodiac, and moral alignment.
-- **🐾 Animals & Companions:** Track multiple animal companions per character with their species, optional name, and appearance details.
+- **🐾 Animals:** Track multiple animal companions per character with their species, optional name, and appearance details.
 - **💖 Love Interest:** Dedicated romance spotlight for love interest names, tropes, dynamics, and linked romantic bonds.
-- **🏷️ Pronouns:** Quick pronoun tags and inline editing with common presets.
+- **🏷️ Pronouns:** Quick pronoun badges and inline editing with common presets.
 - **📖 Bonds & Arc:** Relationship tracker (friends, love interests, rivals, family) with character name auto-suggestions, plus a paw-print timeline for logging chapter-by-chapter character development.
 
 ### 🎀 Organization & Customization
 - **📖 Story / Universe Tabs:** Automatically groups characters by story or universe so you can switch between separate writing projects in one click.
-- **🔍 Search & Filters:** Live search across names, powers, quotes, secrets, animals, and notes, paired with dropdown filters for **Role** and **Status** (*Alive, Missing, Unknown, Corrupted/Antagonist, Deceased*).
-- **🖼️ Character Portraits:** Upload local images (automatically resized to save browser storage) or paste external image URLs.
+- **🔍 Live Search & Filters:** Search across names, image descriptions, outfits, daily life details, factions, secrets, animals, and notes, paired with dropdown filters for **Role** and **Status** (*Alive, Missing, Unknown, Corrupted/Antagonist, Deceased*).
 - **🌙 Neon Night Mode & ✨ Cursor Glitter:** Switch between **Pastel Day Mode** and **Dark Purple / Neon Pink Night Mode**, and toggle the interactive sparkle-and-paw cursor trail on or off.
 - **▲ Collapsible Form:** Hide the character creation form while browsing or reading through your cast, and click **✏️ Edit** on any card to reopen and update it.
 
 ### 💾 Local Storage & JSON Backups
-- Automatically saves your cast and theme preferences in browser `localStorage`.
+- Automatically saves your cast, theme preference, and collapsed form state in browser `localStorage`.
+- Client-side `<canvas>` image compression keeps uploaded avatars and gallery images lightweight.
 - **Export Backup** downloads a timestamped `.json` file of your characters.
 - **Import Backup** merges saved `.json` backups back into your tracker without overwriting existing entries.
 
@@ -38,9 +41,9 @@ Every character card includes dedicated tabs to keep detailed profiles clean and
 
 ## 🛠️ Tech Stack
 
-- **HTML5:** Semantic structure, `<datalist>` auto-suggestions, and accessible tab controls.
+- **HTML5:** Semantic structure, `<datalist>` auto-suggestions, and accessible tab/modal controls.
 - **CSS3:** Custom CSS variables for Day/Night theming, CSS Grid/Flexbox layouts, keyframe sparkle animations, and responsive mobile support.
-- **Vanilla JavaScript (ES6+):** DOM rendering, client-side image resizing via `<canvas>`, `localStorage` persistence, and JSON file import/export.
+- **Vanilla JavaScript (ES6+):** DOM rendering, client-side image resizing via `<canvas>`, clipboard hex copying, `localStorage` persistence, and JSON file import/export.
 - **Google Fonts:** *Fredoka* & *Quicksand*.
 
 ---
@@ -48,9 +51,9 @@ Every character card includes dedicated tabs to keep detailed profiles clean and
 ## 📂 Project Structure
 
 ```text
-├── index.html   # Main application markup, forms, and filter toolbars
-├── style.css    # Pastel & Neon Night themes, cat-ear header, glitter animations
-├── script.js    # State management, tab switching, localStorage & JSON backups
+├── index.html   # Main application markup, multi-section forms, lightbox modal & toolbars
+├── style.css    # Pastel Day & Neon Night themes, cat-ear header, glitter animations
+├── script.js    # State management, 9-tab card rendering, image resizing & JSON backups
 └── README.md    # Project documentation
 ```
 
