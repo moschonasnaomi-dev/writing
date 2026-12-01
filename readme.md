@@ -6,13 +6,19 @@
 ![Aesthetic](https://img.shields.io/badge/Theme-Pink%20%26%20Purple%20Glitter-ff77b7?style=for-the-badge)
 [![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Site-a855f7?style=for-the-badge&logo=github&logoColor=white)](https://moschonasnaomi-dev.github.io/story-character-tracker/)
 
-A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, glitter stat bars, image galleries, wardrobe palettes, daily life trivia, worldbuilding notes, relationships, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
+A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, interactive relationship constellations, glitter stat bars, image galleries, wardrobe palettes, daily life trivia, worldbuilding notes, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
 
 🔗 **Live Site:** [moschonasnaomi-dev.github.io/story-character-tracker](https://moschonasnaomi-dev.github.io/story-character-tracker/)
 
 ---
 
 ## ✨ Features
+
+### 🌌 Interactive Visual Relationship Map
+- **Story-Scoped Constellation:** Automatically maps characters in the active **Story / Universe Tab** and draws color-coded directional arrows from their **💖 Love Interest** and **📖 Bonds & Arc** entries (*Love Interest, Friend, Rival, Family, Other*).
+- **Draggable Nodes & Auto-Arrange:** Drag character portrait nodes around the starry SVG canvas to arrange your cast web, or click **✨ Auto-Arrange** to reset the layout.
+- **Click-to-Inspect & Jump:** Click any node to highlight its connections, read relationship notes in the inspector bar, and click **Jump to Card 🐾** to scroll directly to that character.
+- **External Mentions Toggle:** Optionally display characters mentioned in relationships or romance notes even before creating a dedicated card for them.
 
 ### 🐾 9-Tab Character Cards
 Every character card organizes details into clean, interactive tabs so long profiles stay easy to browse:
@@ -46,7 +52,7 @@ Every character card organizes details into clean, interactive tabs so long prof
 
 - **HTML5:** Semantic structure, `<datalist>` auto-suggestions, range sliders, and accessible tab/modal controls.
 - **CSS3:** Custom CSS variables for Day/Night theming, CSS Grid/Flexbox layouts, animated glitter progress bars, keyframe sparkle animations, and responsive mobile support.
-- **Vanilla JavaScript (ES6+):** DOM rendering, client-side image resizing via `<canvas>`, clipboard hex copying, `localStorage` persistence, and JSON file import/export.
+- **Vanilla JavaScript (ES6+):** Dynamic SVG relationship graph rendering with pointer-drag physics, DOM rendering, client-side image resizing via `<canvas>`, clipboard hex copying, `localStorage` persistence, and JSON file import/export.
 - **Google Fonts:** *Fredoka* & *Quicksand*.
 
 ---
@@ -54,9 +60,9 @@ Every character card organizes details into clean, interactive tabs so long prof
 ## 📂 Project Structure
 
 ```text
-├── index.html   # Main application markup, multi-section forms, lightbox modal & toolbars
-├── style.css    # Pastel Day & Neon Night themes, cat-ear header, glitter stats & animations
-├── script.js    # State management, 9-tab card rendering, image resizing & JSON backups
+├── index.html   # Main application markup, multi-section forms, relationship map & lightbox modal
+├── style.css    # Pastel Day & Neon Night themes, cat-ear header, SVG graph & glitter animations
+├── script.js    # State management, SVG constellation graph, 9-tab cards, image resizing & backups
 └── README.md    # Project documentation
 ```
 
@@ -67,14 +73,4 @@ Every character card organizes details into clean, interactive tabs so long prof
 No build tools, servers, or package installations are required.
 
 1. **Use it online:** Open the [GitHub Pages Live Site](https://moschonasnaomi-dev.github.io/story-character-tracker/).
-2. **Or run it locally:**
-   ```bash
-   git clone [https://github.com/moschonasnaomi-dev/story-character-tracker.git](https://github.com/moschonasnaomi-dev/story-character-tracker.git)
-   ```
-   Open the project folder and double-click `index.html` (or launch with Live Server in VS Code).
-
----
-
-## 👩‍💻 Author
-
-Created by **Naomi Moschonas** ([@moschonasnaomi-dev](https://github.com/moschonasnaomi-dev)) 🐾✨s
+2. **Or run it
