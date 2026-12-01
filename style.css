@@ -15,6 +15,7 @@
   --surface-pink: #fff5fb;
   --surface-purple: #faf5ff;
   --powers-bg: #f5ebff;
+  --stat-track-bg: #f3e8ff;
   --quote-bg: linear-gradient(135deg, #fff5fb, #f8f0ff);
   --toast-bg: linear-gradient(135deg, #fff0f9, #f3e8ff);
   --btn-soft-pink: #ffe4f0;
@@ -44,6 +45,7 @@ body[data-theme="night"] {
   --surface-pink: #2a0d3d;
   --surface-purple: #220d3d;
   --powers-bg: #2c114d;
+  --stat-track-bg: #17062b;
   --quote-bg: linear-gradient(135deg, #2d0e42, #210b3b);
   --toast-bg: linear-gradient(135deg, #36104d, #240b3d);
   --btn-soft-pink: #4a123b;
@@ -352,7 +354,9 @@ label {
   color: var(--text-main);
 }
 
-input,
+input[type="text"],
+input[type="url"],
+input[type="search"],
 textarea,
 select {
   font-family: 'Quicksand', sans-serif;
@@ -385,6 +389,11 @@ select:focus {
   padding: 1rem 1.1rem;
   margin-bottom: 1rem;
   border: 2px solid var(--pink-light);
+}
+
+.stats-box {
+  background: linear-gradient(135deg, var(--surface-pink), var(--surface-purple));
+  border-color: var(--pink-light);
 }
 
 .gallery-box {
@@ -436,12 +445,217 @@ select:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-bottom: 0.65rem;
 }
 
 .sub-box-header h3 {
   margin-bottom: 0;
   color: var(--text-main);
+}
+
+.stat-header-btns {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* Form Glitter Stat Builder */
+.form-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.form-stats-list:empty::after {
+  content: "Click “+ Add Stat” for any custom stat (Magic, Strength, Sarcasm...) or “✨ Classic 5” for a starter set ✨";
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.form-stat-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr 54px auto;
+  gap: 0.65rem;
+  align-items: center;
+  background: var(--card-bg);
+  border: 1.5px solid var(--purple-light);
+  border-radius: 14px;
+  padding: 0.55rem 0.75rem;
+}
+
+.form-stat-row input[type="text"] {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.88rem;
+  border-radius: 10px;
+}
+
+.stat-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pink-main), var(--purple-main));
+  outline: none;
+  cursor: pointer;
+}
+
+.stat-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--pink-deep);
+  box-shadow: 0 2px 6px rgba(168, 85, 247, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.stat-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.stat-range-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--pink-deep);
+  box-shadow: 0 2px 6px rgba(168, 85, 247, 0.4);
+  cursor: pointer;
+}
+
+.stat-val-readout {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.92rem;
+  color: var(--pink-deep);
+  text-align: right;
+}
+
+/* Shimmering Glitter Stat Bars on Profile Tab */
+.char-stats-block {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--purple-light);
+  border-radius: 16px;
+  padding: 0.8rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.stats-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.stats-block-header h4 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.98rem;
+  color: var(--pink-deep);
+}
+
+.stat-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
+.stat-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.stat-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stat-bar-name {
+  color: var(--text-main);
+}
+
+.stat-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stat-bar-score {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.84rem;
+  color: var(--pink-deep);
+}
+
+.stat-bar-track {
+  position: relative;
+  width: 100%;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--stat-track-bg);
+  border: 1.5px solid var(--purple-light);
+  overflow: hidden;
+  box-shadow: inset 0 1px 4px rgba(88, 28, 135, 0.14);
+}
+
+.stat-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--pink-main) 0%,
+    #e879f9 35%,
+    var(--purple-main) 70%,
+    var(--pink-main) 100%
+  );
+  background-size: 220% 100%;
+  animation: statShimmer 3.2s linear infinite;
+  box-shadow: 0 0 10px rgba(255, 119, 183, 0.55);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-theme="night"] .stat-bar-fill {
+  box-shadow: 0 0 12px rgba(255, 42, 157, 0.8), 0 0 20px rgba(192, 132, 252, 0.55);
+}
+
+/* Sparkling glitter overlay inside the filled bar */
+.stat-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 35%, #ffffff, transparent),
+    radial-gradient(2px 2px at 38% 70%, #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 62% 30%, #fff0f9, transparent),
+    radial-gradient(2px 2px at 84% 65%, #ffffff, transparent);
+  background-size: 90px 14px;
+  animation: glitterTwinkle 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes statShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+@keyframes glitterTwinkle {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+.mini-stat-slider-row {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  gap: 0.6rem;
+  align-items: center;
 }
 
 /* Form Gallery Builder */
@@ -1594,7 +1808,8 @@ body[data-theme="night"] .char-header h3 {
   display: flex;
 }
 
-.mini-form input,
+.mini-form input[type="text"],
+.mini-form input[type="url"],
 .mini-form select,
 .mini-form textarea {
   padding: 0.5rem 0.7rem;
@@ -1763,6 +1978,14 @@ body[data-theme="night"] .char-header h3 {
   .form-animal-top,
   .daily-grid {
     grid-template-columns: 1fr;
+  }
+
+  .form-stat-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .form-stat-row .stat-range-slider {
+    grid-column: 1 / -1;
   }
 
   .form-gallery-row {
