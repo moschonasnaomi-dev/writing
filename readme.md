@@ -4,8 +4,11 @@
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Aesthetic](https://img.shields.io/badge/Theme-Pink%20%26%20Purple%20Glitter-ff77b7?style=for-the-badge)
+[![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Site-a855f7?style=for-the-badge&logo=github&logoColor=white)](https://moschonasnaomi-dev.github.io/story-character-tracker/)
 
-A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, image galleries, wardrobe palettes, daily life trivia, worldbuilding notes, relationships, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
+A cat-themed, pink-and-purple glittery web application for writers to organize original characters, fanfiction casts, glitter stat bars, image galleries, wardrobe palettes, daily life trivia, worldbuilding notes, relationships, and chapter-by-chapter character arcs—built with pure HTML, CSS, and JavaScript.
+
+🔗 **Live Site:** [moschonasnaomi-dev.github.io/story-character-tracker](https://moschonasnaomi-dev.github.io/story-character-tracker/)
 
 ---
 
@@ -13,7 +16,7 @@ A cat-themed, pink-and-purple glittery web application for writers to organize o
 
 ### 🐾 9-Tab Character Cards
 Every character card organizes details into clean, interactive tabs so long profiles stay easy to browse:
-- **✨ Profile:** Main avatar, signature quote, powers & abilities, appearance, personality traits, and general backstory notes.
+- **✨ Profile:** Main avatar, signature quote, **📊 Glitter Stat Bars** (customizable 0–100% rating bars with a *Classic 5* preset—*Magic, Strength, Intelligence, Charisma, Stealth*—or custom stat names, rendered with shimmering pink-and-purple gradients), powers & abilities, appearance, personality traits, and backstory notes.
 - **🖼️ Gallery:** Upload multiple reference images or paste image URLs per character, attach a custom description to each image, edit captions inline, and click any image to open a full-size **Lightbox Viewer**.
 - **👗 Wardrobe:** Build a custom hex-color palette strip with clickable swatches (copies the hex code to your clipboard) and track **Casual**, **Formal / Gala**, and **Battle Gear / Mission** outfits.
 - **☕ Daily Life:** Track their favourite colour, favourite place to be, allergies, instruments played, and educational background.
@@ -27,7 +30,7 @@ Every character card organizes details into clean, interactive tabs so long prof
 
 ### 🎀 Organization & Customization
 - **📖 Story / Universe Tabs:** Automatically groups characters by story or universe so you can switch between separate writing projects in one click.
-- **🔍 Live Search & Filters:** Search across names, image descriptions, outfits, daily life details, factions, secrets, animals, and notes, paired with dropdown filters for **Role** and **Status** (*Alive, Missing, Unknown, Corrupted/Antagonist, Deceased*).
+- **🔍 Live Search & Filters:** Search across names, stat names, image descriptions, outfits, daily life details, factions, secrets, animals, and notes, paired with dropdown filters for **Role** and **Status** (*Alive, Missing, Unknown, Corrupted/Antagonist, Deceased*).
 - **🌙 Neon Night Mode & ✨ Cursor Glitter:** Switch between **Pastel Day Mode** and **Dark Purple / Neon Pink Night Mode**, and toggle the interactive sparkle-and-paw cursor trail on or off.
 - **▲ Collapsible Form:** Hide the character creation form while browsing or reading through your cast, and click **✏️ Edit** on any card to reopen and update it.
 
@@ -41,8 +44,8 @@ Every character card organizes details into clean, interactive tabs so long prof
 
 ## 🛠️ Tech Stack
 
-- **HTML5:** Semantic structure, `<datalist>` auto-suggestions, and accessible tab/modal controls.
-- **CSS3:** Custom CSS variables for Day/Night theming, CSS Grid/Flexbox layouts, keyframe sparkle animations, and responsive mobile support.
+- **HTML5:** Semantic structure, `<datalist>` auto-suggestions, range sliders, and accessible tab/modal controls.
+- **CSS3:** Custom CSS variables for Day/Night theming, CSS Grid/Flexbox layouts, animated glitter progress bars, keyframe sparkle animations, and responsive mobile support.
 - **Vanilla JavaScript (ES6+):** DOM rendering, client-side image resizing via `<canvas>`, clipboard hex copying, `localStorage` persistence, and JSON file import/export.
 - **Google Fonts:** *Fredoka* & *Quicksand*.
 
@@ -52,7 +55,7 @@ Every character card organizes details into clean, interactive tabs so long prof
 
 ```text
 ├── index.html   # Main application markup, multi-section forms, lightbox modal & toolbars
-├── style.css    # Pastel Day & Neon Night themes, cat-ear header, glitter animations
+├── style.css    # Pastel Day & Neon Night themes, cat-ear header, glitter stats & animations
 ├── script.js    # State management, 9-tab card rendering, image resizing & JSON backups
 └── README.md    # Project documentation
 ```
@@ -63,14 +66,15 @@ Every character card organizes details into clean, interactive tabs so long prof
 
 No build tools, servers, or package installations are required.
 
-1. **Clone the repository:**
+1. **Use it online:** Open the [GitHub Pages Live Site](https://moschonasnaomi-dev.github.io/story-character-tracker/).
+2. **Or run it locally:**
    ```bash
    git clone [https://github.com/moschonasnaomi-dev/story-character-tracker.git](https://github.com/moschonasnaomi-dev/story-character-tracker.git)
    ```
-2. **Open the project folder** and double-click `index.html` (or open it with Live Server in VS Code) to launch the tracker in your browser.
+   Open the project folder and double-click `index.html` (or launch with Live Server in VS Code).
 
 ---
 
 ## 👩‍💻 Author
 
-Created by **Naomi Moschonas** ([@moschonasnaomi-dev](https://github.com/moschonasnaomi-dev)) 🐾✨
+Created by **Naomi Moschonas** ([@moschonasnaomi-dev](https://github.com/moschonasnaomi-dev)) 🐾✨s
