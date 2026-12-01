@@ -12,6 +12,10 @@ const storyDatalist = document.getElementById('story-names');
 const storyTabsContainer = document.getElementById('story-tabs');
 const storyInput = document.getElementById('char-story');
 
+const addPresetStatsBtn = document.getElementById('add-preset-stats-btn');
+const addFormStatBtn = document.getElementById('add-form-stat-btn');
+const formStatsList = document.getElementById('form-stats-list');
+
 const addFormImageBtn = document.getElementById('add-form-image-btn');
 const formGalleryList = document.getElementById('form-gallery-list');
 
@@ -109,6 +113,28 @@ function isSafeImageSrc(src) {
   );
 }
 
+function clampStatValue(val) {
+  const num = Number(val);
+  if (Number.isNaN(num)) return 50;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+function normalizeStats(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((s, idx) => {
+      if (!s || typeof s !== 'object') return null;
+      const name = (s.name || '').trim();
+      if (!name) return null;
+      return {
+        id: s.id || Date.now() + idx,
+        name,
+        value: clampStatValue(s.value),
+      };
+    })
+    .filter(Boolean);
+}
+
 function normalizeSwatches(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -147,6 +173,8 @@ function normalizeCharacter(char, fallbackId) {
     status: statusLabels[char.status] ? char.status : 'alive',
     role: (char.role || '').trim(),
     age: (char.age || '').trim(),
+    // Glitter Stats
+    stats: normalizeStats(char.stats),
     // Gallery
     gallery: normalizeGallery(char.gallery),
     // Wardrobe & Color Palette
@@ -292,6 +320,81 @@ function saveCharacters() {
     showToast('⚠️ Storage is full! Try exporting a backup or using image URLs instead of large uploads.');
   }
 }
+
+// Form Glitter Stat Builder Helpers
+const classicStatNames = ['Magic', 'Strength', 'Intelligence', 'Charisma', 'Stealth'];
+
+function appendFormStatRow(stat = {}) {
+  if (!formStatsList) return;
+  const row = document.createElement('div');
+  row.className = 'form-stat-row';
+  row.dataset.statId = stat.id || String(Date.now() + Math.floor(Math.random() * 1000));
+  const initialVal = stat.value !== undefined ? clampStatValue(stat.value) : 70;
+
+  row.innerHTML = `
+    <input type="text" class="stat-name-input" list="stat-presets" placeholder="Stat name (e.g., Magic)" value="${escapeHtml(stat.name || '')}" required />
+    <input type="range" class="stat-range-slider" min="0" max="100" step="5" value="${initialVal}" />
+    <span class="stat-val-readout">${initialVal}%</span>
+    <button type="button" class="small-delete remove-form-stat" title="Remove stat">✕</button>
+  `;
+
+  const slider = row.querySelector('.stat-range-slider');
+  const readout = row.querySelector('.stat-val-readout');
+  slider?.addEventListener('input', () => {
+    if (readout) readout.textContent = `${slider.value}%`;
+  });
+
+  row.querySelector('.remove-form-stat')?.addEventListener('click', () => {
+    row.remove();
+  });
+
+  formStatsList.appendChild(row);
+}
+
+function getFormStats() {
+  if (!formStatsList) return [];
+  const rows = Array.from(formStatsList.querySelectorAll('.form-stat-row'));
+  return rows
+    .map((row, idx) => {
+      const name = (row.querySelector('.stat-name-input')?.value || '').trim();
+      const value = clampStatValue(row.querySelector('.stat-range-slider')?.value ?? 50);
+      if (!name) return null;
+      return {
+        id: Number(row.dataset.statId) || Date.now() + idx,
+        name,
+        value,
+      };
+    })
+    .filter(Boolean);
+}
+
+function clearFormStats() {
+  if (formStatsList) formStatsList.innerHTML = '';
+}
+
+addFormStatBtn?.addEventListener('click', () => {
+  const existingNames = new Set(
+    Array.from(formStatsList?.querySelectorAll('.stat-name-input') || []).map((i) =>
+      i.value.trim().toLowerCase()
+    )
+  );
+  const nextSuggestion =
+    classicStatNames.find((name) => !existingNames.has(name.toLowerCase())) || '';
+  appendFormStatRow({ name: nextSuggestion, value: 70 });
+});
+
+addPresetStatsBtn?.addEventListener('click', () => {
+  const existingNames = new Set(
+    Array.from(formStatsList?.querySelectorAll('.stat-name-input') || []).map((i) =>
+      i.value.trim().toLowerCase()
+    )
+  );
+  classicStatNames.forEach((name) => {
+    if (!existingNames.has(name.toLowerCase())) {
+      appendFormStatRow({ name, value: 65 });
+    }
+  });
+});
 
 // Lightbox Modal Controls
 function openLightbox(charId, imgId) {
@@ -619,6 +722,10 @@ function startEditCharacter(id) {
   setVal('char-role', char.role || '');
   setVal('char-age', char.age || '');
 
+  // Stats
+  clearFormStats();
+  (char.stats || []).forEach((st) => appendFormStatRow(st));
+
   // Gallery
   clearFormGallery();
   (char.gallery || []).forEach((imgItem) => appendFormGalleryRow(imgItem));
@@ -681,6 +788,7 @@ function exitEditMode() {
   if (cancelEditBtn) cancelEditBtn.hidden = true;
   formSection?.classList.remove('editing-mode');
   form?.reset();
+  clearFormStats();
   clearFormGallery();
   clearFormSwatches();
   clearFormAnimals();
@@ -856,6 +964,7 @@ function renderCharacters() {
       char.occupation,
       char.birthday,
       char.alignment,
+      ...(char.stats || []).map((st) => st.name),
       ...(char.gallery || []).map((g) => g.description),
       ...(char.palette || []).map((s) => `${s.hex} ${s.label}`),
       ...(char.animals || []).map((a) => `${a.name} ${a.species} ${a.appearance}`),
@@ -915,6 +1024,49 @@ function renderCharacters() {
     const avatarHtml = isSafeImageSrc(primaryImageSrc)
       ? `<img class="char-avatar" src="${escapeHtml(primaryImageSrc)}" alt="${escapeHtml(char.name)}" onerror="this.outerHTML='<div class=\\'char-avatar-fallback\\'>🐱</div>'" />`
       : `<div class="char-avatar-fallback">🐱</div>`;
+
+    const stats = Array.isArray(char.stats) ? char.stats : [];
+    const statsHtml = `
+      <div class="char-stats-block">
+        <div class="stats-block-header">
+          <h4>📊 Glitter Stats</h4>
+          <button type="button" class="toggle-mini-btn" onclick="toggleMiniForm('stat-form-${char.id}')">+ Stat</button>
+        </div>
+
+        <form id="stat-form-${char.id}" class="mini-form" onsubmit="addStatToCard(event, ${char.id})">
+          <input type="text" name="statName" list="stat-presets" placeholder="Stat name (e.g., Magic, Strength, Sarcasm)" required />
+          <div class="mini-stat-slider-row">
+            <input type="range" name="statValue" class="stat-range-slider" min="0" max="100" step="5" value="75" oninput="this.nextElementSibling.textContent = this.value + '%'" />
+            <span class="stat-val-readout">75%</span>
+          </div>
+          <button type="submit" class="mini-save-btn">Save Stat Bar ✨</button>
+        </form>
+
+        ${
+          stats.length
+            ? `<div class="stat-bars-list">
+                ${stats
+                  .map(
+                    (st) => `
+                  <div class="stat-bar-item">
+                    <div class="stat-bar-top">
+                      <span class="stat-bar-name">${escapeHtml(st.name)}</span>
+                      <span class="stat-bar-right">
+                        <span class="stat-bar-score">${clampStatValue(st.value)}%</span>
+                        <button type="button" class="small-delete" onclick="deleteStat(${char.id}, ${st.id})" title="Remove stat">✕</button>
+                      </span>
+                    </div>
+                    <div class="stat-bar-track" role="progressbar" aria-label="${escapeHtml(st.name)}" aria-valuenow="${clampStatValue(st.value)}" aria-valuemin="0" aria-valuemax="100">
+                      <div class="stat-bar-fill" style="width: ${clampStatValue(st.value)}%;"></div>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+            : `<p class="muted-empty">No stats added yet—click “+ Stat” to add Magic, Strength, or custom rating bars!</p>`
+        }
+      </div>
+    `;
 
     const palette = Array.isArray(char.palette) ? char.palette : [];
     const animals = Array.isArray(char.animals) ? char.animals : [];
@@ -1025,11 +1177,12 @@ function renderCharacters() {
       tabContentHtml = `
         <div class="card-tab-panel">
           ${char.quote ? `<blockquote class="char-quote">“${escapeHtml(char.quote)}”</blockquote>` : ''}
+          ${statsHtml}
           ${char.powers ? `<p class="char-powers"><strong>⚡ Powers / Abilities:</strong> ${escapeHtml(char.powers)}</p>` : ''}
           ${char.appearance ? `<p class="char-detail"><strong>Appearance:</strong> ${escapeHtml(char.appearance)}</p>` : ''}
           ${char.personality ? `<p class="char-detail"><strong>Personality:</strong> ${escapeHtml(char.personality)}</p>` : ''}
           ${char.notes ? `<p class="char-detail"><strong>Notes:</strong> ${escapeHtml(char.notes)}</p>` : ''}
-          ${!char.quote && !char.powers && !char.appearance && !char.personality && !char.notes ? `<p class="muted-empty">No bio details yet—click ✏️ to fill in their appearance, powers, or notes.</p>` : ''}
+          ${!char.quote && !stats.length && !char.powers && !char.appearance && !char.personality && !char.notes ? `<p class="muted-empty">No bio details yet—click ✏️ to fill in their appearance, powers, or notes.</p>` : ''}
         </div>
       `;
     } else if (currentTab === 'gallery') {
@@ -1411,6 +1564,43 @@ function deleteCharacter(id) {
   }
 }
 
+// Card Glitter Stat Actions
+function addStatToCard(event, charId) {
+  event.preventDefault();
+  const formEl = event.target;
+  const char = characters.find((c) => c.id === charId);
+  if (!char) return;
+
+  const statName = (formEl.statName?.value || '').trim();
+  if (!statName) return;
+  const statValue = clampStatValue(formEl.statValue?.value ?? 75);
+
+  if (!Array.isArray(char.stats)) char.stats = [];
+  const existing = char.stats.find((s) => s.name.toLowerCase() === statName.toLowerCase());
+  if (existing) {
+    existing.name = statName;
+    existing.value = statValue;
+  } else {
+    char.stats.push({
+      id: Date.now(),
+      name: statName,
+      value: statValue,
+    });
+  }
+
+  saveCharacters();
+  renderCharacters();
+}
+
+function deleteStat(charId, statId) {
+  const char = characters.find((c) => c.id === charId);
+  if (!char || !Array.isArray(char.stats)) return;
+
+  char.stats = char.stats.filter((s) => s.id !== statId);
+  saveCharacters();
+  renderCharacters();
+}
+
 // Card Gallery Actions
 async function addGalleryItemToCard(event, charId) {
   event.preventDefault();
@@ -1728,6 +1918,7 @@ form?.addEventListener('submit', (e) => {
     status: document.getElementById('char-status')?.value || 'alive',
     role: getVal('char-role'),
     age: getVal('char-age'),
+    stats: getFormStats(),
     gallery: getFormGallery(),
     palette: getFormSwatches(),
     outfitCasual: getVal('char-outfit-casual'),
@@ -1783,6 +1974,7 @@ form?.addEventListener('submit', (e) => {
   saveCharacters();
   renderCharacters();
   form.reset();
+  clearFormStats();
   clearFormGallery();
   clearFormSwatches();
   clearFormAnimals();
