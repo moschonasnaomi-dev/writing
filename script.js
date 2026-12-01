@@ -12,6 +12,17 @@ const storyDatalist = document.getElementById('story-names');
 const storyTabsContainer = document.getElementById('story-tabs');
 const storyInput = document.getElementById('char-story');
 
+const toggleMapBtn = document.getElementById('toggle-map-btn');
+const closeMapBtn = document.getElementById('close-map-btn');
+const resetMapLayoutBtn = document.getElementById('reset-map-layout-btn');
+const mapIncludeExternalCheckbox = document.getElementById('map-include-external');
+const relationshipMapSection = document.getElementById('relationship-map-section');
+const mapTitleEl = document.getElementById('map-title');
+const mapStage = document.getElementById('map-stage');
+const mapSvg = document.getElementById('map-svg');
+const mapEmpty = document.getElementById('map-empty');
+const mapInspector = document.getElementById('map-inspector');
+
 const addPresetStatsBtn = document.getElementById('add-preset-stats-btn');
 const addFormStatBtn = document.getElementById('add-form-stat-btn');
 const formStatsList = document.getElementById('form-stats-list');
@@ -51,6 +62,9 @@ let uploadedImageData = '';
 let editingCharacterId = null;
 let activeStoryTab = 'all';
 let glitterTrailEnabled = true;
+let relationshipMapOpen = false;
+let selectedMapNodeKey = null;
+const mapNodePositions = new Map();
 const activeCardTabs = new Map();
 const editingGalleryItemIds = new Set();
 
@@ -96,6 +110,7 @@ themeToggleBtn?.addEventListener('click', () => {
   const nextTheme = isCurrentlyNight ? 'day' : 'night';
   applyTheme(nextTheme);
   localStorage.setItem('characterTrackerTheme', nextTheme);
+  if (relationshipMapOpen) renderRelationshipMap();
 });
 
 function sanitizeHexColor(hex) {
@@ -173,33 +188,26 @@ function normalizeCharacter(char, fallbackId) {
     status: statusLabels[char.status] ? char.status : 'alive',
     role: (char.role || '').trim(),
     age: (char.age || '').trim(),
-    // Glitter Stats
     stats: normalizeStats(char.stats),
-    // Gallery
     gallery: normalizeGallery(char.gallery),
-    // Wardrobe & Color Palette
     palette: normalizeSwatches(char.palette),
     outfitCasual: (char.outfitCasual || '').trim(),
     outfitFormal: (char.outfitFormal || '').trim(),
     outfitBattle: (char.outfitBattle || '').trim(),
-    // Daily Life
     allergies: (char.allergies || '').trim(),
     favColor: (char.favColor || '').trim(),
     favPlace: (char.favPlace || '').trim(),
     instruments: (char.instruments || '').trim(),
     education: (char.education || '').trim(),
-    // Love Interest & Animals
     loveInterest: (char.loveInterest || '').trim(),
     loveNote: (char.loveNote || '').trim(),
     animals: Array.isArray(char.animals) ? char.animals : [],
-    // Bio
     powers: (char.powers || '').trim(),
     quote: (char.quote || '').trim(),
     image: char.image || '',
     appearance: (char.appearance || '').trim(),
     personality: (char.personality || '').trim(),
     notes: (char.notes || '').trim(),
-    // Deep Dive / Writing fields
     desire: (char.desire || '').trim(),
     fear: (char.fear || '').trim(),
     flaw: (char.flaw || '').trim(),
@@ -228,6 +236,14 @@ const relLabels = {
   rival: '⚡ Rival',
   family: '🏠 Family',
   other: '✨ Other',
+};
+
+const relEdgeStyles = {
+  love: { color: '#ff2a9d', badge: '💖 Love Interest', dash: '' },
+  friend: { color: '#a855f7', badge: '🐾 Friend', dash: '' },
+  rival: { color: '#f59e0b', badge: '⚡ Rival', dash: '6 4' },
+  family: { color: '#38bdf8', badge: '🏠 Family', dash: '' },
+  other: { color: '#e879f9', badge: '✨ Bond', dash: '4 4' },
 };
 
 function loadSavedCharacters() {
@@ -319,6 +335,518 @@ function saveCharacters() {
   } catch {
     showToast('⚠️ Storage is full! Try exporting a backup or using image URLs instead of large uploads.');
   }
+}
+
+// Interactive Relationship Constellation Map Logic
+function setRelationshipMapOpen(open) {
+  relationshipMapOpen = open;
+  if (!relationshipMapSection || !toggleMapBtn) return;
+  relationshipMapSection.hidden = !open;
+  toggleMapBtn.setAttribute('aria-expanded', String(open));
+  toggleMapBtn.classList.toggle('active-pill', open);
+  if (open) {
+    renderRelationshipMap();
+  }
+}
+
+toggleMapBtn?.addEventListener('click', () => {
+  setRelationshipMapOpen(!relationshipMapOpen);
+});
+
+closeMapBtn?.addEventListener('click', () => {
+  setRelationshipMapOpen(false);
+});
+
+mapIncludeExternalCheckbox?.addEventListener('change', () => {
+  selectedMapNodeKey = null;
+  renderRelationshipMap();
+});
+
+resetMapLayoutBtn?.addEventListener('click', () => {
+  const prefix = `${activeStoryTab}::`;
+  for (const key of Array.from(mapNodePositions.keys())) {
+    if (key.startsWith(prefix)) {
+      mapNodePositions.delete(key);
+    }
+  }
+  renderRelationshipMap();
+});
+
+window.addEventListener('resize', () => {
+  if (relationshipMapOpen) renderRelationshipMap();
+});
+
+function jumpToCharacterCard(charId) {
+  const cardEl = document.querySelector(`.character-card[data-char-id="${charId}"]`);
+  if (!cardEl) {
+    showToast('🐾 Clear your search or role filters to view that character card.');
+    return;
+  }
+  cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  cardEl.classList.remove('flash-highlight');
+  void cardEl.offsetWidth;
+  cardEl.classList.add('flash-highlight');
+}
+
+function getStoryScopedCharacters() {
+  return characters.filter((char) => {
+    const charStory = (char.story || '').trim();
+    if (activeStoryTab === '__unassigned__') return charStory === '';
+    if (activeStoryTab !== 'all') return charStory === activeStoryTab;
+    return true;
+  });
+}
+
+function buildRelationshipGraphData() {
+  const storyChars = getStoryScopedCharacters();
+  const includeExternal = Boolean(mapIncludeExternalCheckbox?.checked);
+
+  const nodes = [];
+  const nodeByLowerName = new Map();
+  const nodeByKey = new Map();
+
+  storyChars.forEach((char) => {
+    const key = `char_${char.id}`;
+    const primarySrc = isSafeImageSrc(char.image)
+      ? char.image
+      : Array.isArray(char.gallery) && char.gallery[0]?.src
+      ? char.gallery[0].src
+      : '';
+
+    const node = {
+      key,
+      charId: char.id,
+      name: char.name,
+      role: char.role || '',
+      status: char.status || 'alive',
+      image: isSafeImageSrc(primarySrc) ? primarySrc : '',
+      isExternal: false,
+    };
+    nodes.push(node);
+    nodeByKey.set(key, node);
+    const lower = char.name.trim().toLowerCase();
+    if (lower && !nodeByLowerName.has(lower)) {
+      nodeByLowerName.set(lower, node);
+    }
+  });
+
+  function resolveTargetNode(rawTargetName) {
+    const cleanName = (rawTargetName || '').trim();
+    if (!cleanName) return null;
+    const lower = cleanName.toLowerCase();
+    if (nodeByLowerName.has(lower)) {
+      return nodeByLowerName.get(lower);
+    }
+    if (!includeExternal) return null;
+
+    const extKey = `ext_${lower}`;
+    if (nodeByKey.has(extKey)) {
+      return nodeByKey.get(extKey);
+    }
+    const extNode = {
+      key: extKey,
+      charId: null,
+      name: cleanName,
+      role: 'Mentioned',
+      status: 'unknown',
+      image: '',
+      isExternal: true,
+    };
+    nodes.push(extNode);
+    nodeByKey.set(extKey, extNode);
+    nodeByLowerName.set(lower, extNode);
+    return extNode;
+  }
+
+  const edges = [];
+
+  storyChars.forEach((char) => {
+    const sourceNode = nodeByKey.get(`char_${char.id}`);
+    if (!sourceNode) return;
+
+    // 1. Check dedicated Love Interest field
+    const liName = (char.loveInterest || '').trim();
+    if (liName && liName.toLowerCase() !== 'none') {
+      const targetNode = resolveTargetNode(liName);
+      if (targetNode && targetNode.key !== sourceNode.key) {
+        edges.push({
+          id: `li_${char.id}_${targetNode.key}`,
+          sourceKey: sourceNode.key,
+          targetKey: targetNode.key,
+          sourceName: sourceNode.name,
+          targetName: targetNode.name,
+          type: 'love',
+          note: (char.loveNote || '').trim() || 'Love Interest',
+        });
+      }
+    }
+
+    // 2. Check Bonds & Arc relationships
+    (char.relationships || []).forEach((rel) => {
+      const targetNode = resolveTargetNode(rel.target);
+      if (!targetNode || targetNode.key === sourceNode.key) return;
+      const relType = relEdgeStyles[rel.type] ? rel.type : 'other';
+
+      // Avoid duplicating an identical love edge if already added via loveInterest
+      const isDuplicateLove =
+        relType === 'love' &&
+        edges.some(
+          (e) =>
+            e.sourceKey === sourceNode.key &&
+            e.targetKey === targetNode.key &&
+            e.type === 'love'
+        );
+      if (isDuplicateLove) return;
+
+      edges.push({
+        id: `rel_${char.id}_${rel.id}`,
+        sourceKey: sourceNode.key,
+        targetKey: targetNode.key,
+        sourceName: sourceNode.name,
+        targetName: targetNode.name,
+        type: relType,
+        note: (rel.note || '').trim() || (relEdgeStyles[relType]?.badge || 'Bond'),
+      });
+    });
+  });
+
+  // Group parallel edges between the same unordered pair so curves don't overlap
+  const pairGroups = new Map();
+  edges.forEach((edge) => {
+    const pairId = [edge.sourceKey, edge.targetKey].sort().join('||');
+    if (!pairGroups.has(pairId)) pairGroups.set(pairId, []);
+    pairGroups.get(pairId).push(edge);
+  });
+
+  pairGroups.forEach((group) => {
+    group.forEach((edge, idx) => {
+      edge.curveIndex = idx;
+      edge.curveTotal = group.length;
+    });
+  });
+
+  return { nodes, edges, nodeByKey };
+}
+
+function renderMapInspector(node, edges) {
+  if (!mapInspector) return;
+  if (!node) {
+    mapInspector.innerHTML = `<span class="muted-empty">✨ Click any character node in the constellation above to see their connections and notes.</span>`;
+    return;
+  }
+
+  const connectedEdges = edges.filter(
+    (e) => e.sourceKey === node.key || e.targetKey === node.key
+  );
+
+  const bondsHtml = connectedEdges.length
+    ? `<div class="inspector-bonds">
+        ${connectedEdges
+          .map((e) => {
+            const style = relEdgeStyles[e.type] || relEdgeStyles.other;
+            const isOutgoing = e.sourceKey === node.key;
+            const otherName = isOutgoing ? e.targetName : e.sourceName;
+            const directionArrow = isOutgoing ? '→' : '←';
+            return `
+              <div class="inspector-chip">
+                <strong>${escapeHtml(style.badge)}</strong> ${directionArrow} <strong>${escapeHtml(otherName)}</strong>
+                ${e.note ? `<span>— ${escapeHtml(e.note)}</span>` : ''}
+              </div>
+            `;
+          })
+          .join('')}
+      </div>`
+    : `<p class="muted-empty">No logged relationships connected to ${escapeHtml(node.name)} in this story tab yet.</p>`;
+
+  mapInspector.innerHTML = `
+    <div class="inspector-header">
+      <h4>${node.isExternal ? '✨' : '🐱'} ${escapeHtml(node.name)} ${node.role ? `(${escapeHtml(node.role)})` : ''}</h4>
+      ${
+        !node.isExternal && node.charId
+          ? `<button type="button" class="toggle-mini-btn" onclick="jumpToCharacterCard(${node.charId})">Jump to Card 🐾</button>`
+          : ''
+      }
+    </div>
+    ${bondsHtml}
+  `;
+}
+
+function renderRelationshipMap() {
+  if (!relationshipMapOpen || !mapSvg || !mapStage) return;
+
+  const storyLabel =
+    activeStoryTab === 'all'
+      ? 'All Stories'
+      : activeStoryTab === '__unassigned__'
+      ? 'Unassigned Characters'
+      : activeStoryTab;
+
+  if (mapTitleEl) {
+    mapTitleEl.textContent = `🌌 Relationship Constellation — ${storyLabel}`;
+  }
+
+  const { nodes, edges, nodeByKey } = buildRelationshipGraphData();
+
+  if (nodes.length === 0) {
+    mapSvg.innerHTML = '';
+    if (mapEmpty) {
+      mapEmpty.hidden = false;
+      mapEmpty.textContent =
+        '🐱 No characters in this story tab yet! Add characters and log their relationships or love interests to see them connect here.';
+    }
+    renderMapInspector(null, []);
+    return;
+  }
+
+  if (mapEmpty) mapEmpty.hidden = true;
+
+  if (selectedMapNodeKey && !nodeByKey.has(selectedMapNodeKey)) {
+    selectedMapNodeKey = null;
+  }
+
+  const rect = mapStage.getBoundingClientRect();
+  const width = Math.max(rect.width || 720, 320);
+  const height = Math.max(rect.height || 450, 320);
+  mapSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = Math.max(95, width * 0.34);
+  const ry = Math.max(85, height * 0.32);
+
+  // Initialize circular constellation coordinates for any unpositioned nodes
+  nodes.forEach((node, idx) => {
+    const posKey = `${activeStoryTab}::${node.key}`;
+    if (!mapNodePositions.has(posKey)) {
+      if (nodes.length === 1) {
+        mapNodePositions.set(posKey, { x: cx, y: cy });
+      } else {
+        const angle = (idx / nodes.length) * Math.PI * 2 - Math.PI / 2;
+        mapNodePositions.set(posKey, {
+          x: cx + Math.cos(angle) * rx,
+          y: cy + Math.sin(angle) * ry,
+        });
+      }
+    }
+    const pos = mapNodePositions.get(posKey);
+    node.x = Math.max(46, Math.min(width - 46, pos.x));
+    node.y = Math.max(46, Math.min(height - 54, pos.y));
+  });
+
+  const isNight = document.body.getAttribute('data-theme') === 'night';
+  const nodeFill = isNight ? '#210c3b' : '#ffffff';
+
+  // Defs for circular avatar clipPaths & arrow markers
+  const defsParts = [
+    `<defs>`,
+    ...Object.entries(relEdgeStyles).map(
+      ([type, st]) => `
+      <marker id="arrow-${type}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="${st.color}" />
+      </marker>`
+    ),
+    ...nodes
+      .filter((n) => n.image)
+      .map(
+        (n, i) => `
+      <clipPath id="clip-node-${i}">
+        <circle cx="0" cy="0" r="24" />
+      </clipPath>`
+      ),
+    `</defs>`,
+  ];
+
+  // Subtle decorative starry constellation rings in background
+  const bgRings = `
+    <circle cx="${cx}" cy="${cy}" r="${Math.min(rx, ry)}" fill="none" stroke="${isNight ? 'rgba(192,132,252,0.14)' : 'rgba(168,85,247,0.14)'}" stroke-dasharray="4 6" />
+    <circle cx="${cx}" cy="${cy}" r="${Math.min(rx, ry) * 0.55}" fill="none" stroke="${isNight ? 'rgba(255,42,157,0.14)' : 'rgba(255,119,183,0.18)'}" stroke-dasharray="3 6" />
+  `;
+
+  // Render edges
+  const edgesSvg = edges
+    .map((edge) => {
+      const s = nodeByKey.get(edge.sourceKey);
+      const t = nodeByKey.get(edge.targetKey);
+      if (!s || !t) return '';
+
+      const style = relEdgeStyles[edge.type] || relEdgeStyles.other;
+      const dx = t.x - s.x;
+      const dy = t.y - s.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      const startR = s.isExternal ? 22 : 28;
+      const endR = t.isExternal ? 25 : 31;
+      const x1 = s.x + ux * startR;
+      const y1 = s.y + uy * startR;
+      const x2 = t.x - ux * endR;
+      const y2 = t.y - uy * endR;
+
+      // Quadratic curve offset if multiple bonds connect the same pair
+      const offsetStep = edge.curveTotal > 1 ? (edge.curveIndex - (edge.curveTotal - 1) / 2) * 38 : 14;
+      const nx = -uy;
+      const ny = ux;
+      const midX = (x1 + x2) / 2 + nx * offsetStep;
+      const midY = (y1 + y2) / 2 + ny * offsetStep;
+
+      const labelX = (x1 + 2 * midX + x2) / 4;
+      const labelY = (y1 + 2 * midY + y2) / 4;
+
+      const isConnectedToSelected =
+        !selectedMapNodeKey ||
+        edge.sourceKey === selectedMapNodeKey ||
+        edge.targetKey === selectedMapNodeKey;
+
+      const shortBadge = style.badge;
+      const pillW = Math.max(66, shortBadge.length * 6.4);
+
+      return `
+        <g class="map-edge-group ${isConnectedToSelected ? '' : 'dimmed'}" data-edge-id="${escapeHtml(edge.id)}">
+          <path
+            d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"
+            fill="none"
+            stroke="${style.color}"
+            stroke-width="${edge.type === 'love' ? 3 : 2.4}"
+            ${style.dash ? `stroke-dasharray="${style.dash}"` : ''}
+            marker-end="url(#arrow-${edge.type})"
+          />
+          <rect
+            class="map-edge-label-bg"
+            x="${(labelX - pillW / 2).toFixed(1)}"
+            y="${(labelY - 10).toFixed(1)}"
+            width="${pillW.toFixed(1)}"
+            height="19"
+            rx="9.5"
+          />
+          <text
+            class="map-edge-label-text"
+            x="${labelX.toFixed(1)}"
+            y="${(labelY + 3).toFixed(1)}"
+            text-anchor="middle"
+          >${escapeHtml(shortBadge)}</text>
+        </g>
+      `;
+    })
+    .join('');
+
+  // Render nodes
+  let imgClipIdx = 0;
+  const connectedNodeKeys = new Set();
+  if (selectedMapNodeKey) {
+    connectedNodeKeys.add(selectedMapNodeKey);
+    edges.forEach((e) => {
+      if (e.sourceKey === selectedMapNodeKey) connectedNodeKeys.add(e.targetKey);
+      if (e.targetKey === selectedMapNodeKey) connectedNodeKeys.add(e.sourceKey);
+    });
+  }
+
+  const nodesSvg = nodes
+    .map((node) => {
+      const r = node.isExternal ? 21 : 26;
+      const isSelected = node.key === selectedMapNodeKey;
+      const isDimmed = selectedMapNodeKey && !connectedNodeKeys.has(node.key);
+      const ringColor = node.isExternal ? '#c084fc' : '#ff2a9d';
+      const displayName =
+        node.name.length > 16 ? `${node.name.slice(0, 15)}…` : node.name;
+      const namePillW = Math.max(58, displayName.length * 7.4 + 14);
+
+      let avatarContent = '';
+      if (node.image) {
+        const clipId = `clip-node-${imgClipIdx++}`;
+        avatarContent = `<image href="${escapeHtml(node.image)}" x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" />`;
+      } else {
+        avatarContent = `<text x="0" y="6" text-anchor="middle" font-size="${node.isExternal ? 16 : 20}">${node.isExternal ? '✨' : '🐱'}</text>`;
+      }
+
+      return `
+        <g
+          class="map-node-group ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}"
+          data-node-key="${escapeHtml(node.key)}"
+          transform="translate(${node.x.toFixed(1)}, ${node.y.toFixed(1)})"
+        >
+          <circle
+            class="map-node-ring"
+            cx="0"
+            cy="0"
+            r="${r}"
+            fill="${nodeFill}"
+            stroke="${ringColor}"
+            stroke-width="${isSelected ? 4.5 : 3}"
+            ${node.isExternal ? 'stroke-dasharray="4 3"' : ''}
+          />
+          ${avatarContent}
+          <rect
+            class="map-node-name-bg"
+            x="${(-namePillW / 2).toFixed(1)}"
+            y="${r + 5}"
+            width="${namePillW.toFixed(1)}"
+            height="20"
+            rx="10"
+          />
+          <text
+            class="map-node-name-text"
+            x="0"
+            y="${r + 18.5}"
+            text-anchor="middle"
+          >${escapeHtml(displayName)}</text>
+        </g>
+      `;
+    })
+    .join('');
+
+  mapSvg.innerHTML = `${defsParts.join('')}${bgRings}${edgesSvg}${nodesSvg}`;
+
+  // Attach drag & click listeners to each node
+  mapSvg.querySelectorAll('.map-node-group').forEach((groupEl) => {
+    const nodeKey = groupEl.getAttribute('data-node-key');
+    if (!nodeKey) return;
+
+    groupEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const currentPos = mapNodePositions.get(`${activeStoryTab}::${nodeKey}`) || { x: cx, y: cy };
+      let dragged = false;
+
+      groupEl.setPointerCapture(e.pointerId);
+
+      const onPointerMove = (moveEvent) => {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+        if (Math.hypot(dx, dy) > 4) dragged = true;
+        if (!dragged) return;
+
+        const nextX = Math.max(46, Math.min(width - 46, currentPos.x + dx));
+        const nextY = Math.max(46, Math.min(height - 54, currentPos.y + dy));
+        mapNodePositions.set(`${activeStoryTab}::${nodeKey}`, { x: nextX, y: nextY });
+        groupEl.setAttribute('transform', `translate(${nextX.toFixed(1)}, ${nextY.toFixed(1)})`);
+      };
+
+      const onPointerUp = () => {
+        groupEl.removeEventListener('pointermove', onPointerMove);
+        groupEl.removeEventListener('pointerup', onPointerUp);
+        if (!dragged) {
+          selectedMapNodeKey = selectedMapNodeKey === nodeKey ? null : nodeKey;
+        }
+        renderRelationshipMap();
+      };
+
+      groupEl.addEventListener('pointermove', onPointerMove);
+      groupEl.addEventListener('pointerup', onPointerUp);
+    });
+  });
+
+  // Clicking empty background clears node selection
+  mapSvg.onclick = (e) => {
+    if (e.target === mapSvg && selectedMapNodeKey) {
+      selectedMapNodeKey = null;
+      renderRelationshipMap();
+    }
+  };
+
+  const selectedNode = selectedMapNodeKey ? nodeByKey.get(selectedMapNodeKey) : null;
+  renderMapInspector(selectedNode, edges);
 }
 
 // Form Glitter Stat Builder Helpers
@@ -722,29 +1250,24 @@ function startEditCharacter(id) {
   setVal('char-role', char.role || '');
   setVal('char-age', char.age || '');
 
-  // Stats
   clearFormStats();
   (char.stats || []).forEach((st) => appendFormStatRow(st));
 
-  // Gallery
   clearFormGallery();
   (char.gallery || []).forEach((imgItem) => appendFormGalleryRow(imgItem));
 
-  // Wardrobe
   clearFormSwatches();
   (char.palette || []).forEach((sw) => appendFormSwatchRow(sw));
   setVal('char-outfit-casual', char.outfitCasual || '');
   setVal('char-outfit-formal', char.outfitFormal || '');
   setVal('char-outfit-battle', char.outfitBattle || '');
 
-  // Daily Life
   setVal('char-fav-color', char.favColor || '');
   setVal('char-fav-place', char.favPlace || '');
   setVal('char-allergies', char.allergies || '');
   setVal('char-instruments', char.instruments || '');
   setVal('char-education', char.education || '');
 
-  // Love Interest & Bio
   setVal('char-love-interest', char.loveInterest || '');
   setVal('char-love-note', char.loveNote || '');
   setVal('char-powers', char.powers || '');
@@ -753,7 +1276,6 @@ function startEditCharacter(id) {
   setVal('char-personality', char.personality || '');
   setVal('char-notes', char.notes || '');
 
-  // Deep Dive / Writing fields
   setVal('char-desire', char.desire || '');
   setVal('char-fear', char.fear || '');
   setVal('char-flaw', char.flaw || '');
@@ -803,6 +1325,7 @@ cancelEditBtn?.addEventListener('click', exitEditMode);
 
 function selectStoryTab(storyKey) {
   activeStoryTab = storyKey;
+  selectedMapNodeKey = null;
   if (storyInput && editingCharacterId === null) {
     storyInput.value =
       storyKey !== 'all' && storyKey !== '__unassigned__' ? storyKey : '';
@@ -913,6 +1436,10 @@ function renderCharacters() {
   updateCharacterSuggestions();
   updateRoleFilterOptions();
 
+  if (relationshipMapOpen) {
+    renderRelationshipMap();
+  }
+
   const query = (searchInput?.value || '').trim().toLowerCase();
   const selectedRole = roleFilter?.value || 'all';
   const selectedStatus = statusFilter?.value || 'all';
@@ -1005,6 +1532,7 @@ function renderCharacters() {
   filtered.forEach((char) => {
     const card = document.createElement('article');
     card.className = 'character-card';
+    card.dataset.charId = String(char.id);
     if (char.id === editingCharacterId) {
       card.classList.add('being-edited');
     }
