@@ -15,7 +15,7 @@
   <header class="cat-header">
     <div class="cat-ears">
       <h1>✨ Story Character Tracker ✨</h1>
-      <p>Keep track of your cast, glitter stats, galleries, wardrobe & chapter arcs 🐾</p>
+      <p>Keep track of your cast, relationship webs, glitter stats, wardrobe & chapter arcs 🐾</p>
       <div class="header-toggles">
         <button type="button" id="theme-toggle-btn" class="sparkle-toggle-btn" title="Switch between Pastel Day and Neon Night Mode">
           🌙 Neon Night Mode
@@ -312,7 +312,7 @@
       </div>
     </section>
 
-    <!-- Character List, Story Tabs, Search & Backup Toolbar -->
+    <!-- Character List, Story Tabs, Relationship Map, Search & Backup Toolbar -->
     <section class="roster-section">
       <div class="roster-top">
         <div>
@@ -321,6 +321,9 @@
         </div>
 
         <div class="backup-actions">
+          <button type="button" id="toggle-map-btn" class="action-pill map-toggle-pill" aria-expanded="false">
+            🌌 Relationship Map
+          </button>
           <button type="button" id="export-btn" class="action-pill">💾 Export Backup</button>
           <label for="import-file" class="action-pill">📂 Import Backup</label>
           <input type="file" id="import-file" accept=".json,application/json" hidden />
@@ -331,6 +334,41 @@
 
       <!-- Story / Universe Tabs -->
       <div id="story-tabs" class="story-tabs" role="tablist" aria-label="Filter by story or universe"></div>
+
+      <!-- Interactive Visual Relationship Map Panel -->
+      <section id="relationship-map-section" class="card map-panel" hidden>
+        <div class="map-header">
+          <div>
+            <h3 id="map-title">🌌 Relationship Constellation — All Stories</h3>
+            <p class="map-subtitle">Drag character nodes to arrange • Click any node to inspect bonds & jump to their card</p>
+          </div>
+          <div class="map-controls">
+            <label class="map-checkbox-pill" title="Show people mentioned in Bonds or Love Interest even if they don't have their own card yet">
+              <input type="checkbox" id="map-include-external" checked />
+              <span>Include mentioned-only names</span>
+            </label>
+            <button type="button" id="reset-map-layout-btn" class="toggle-mini-btn">✨ Auto-Arrange</button>
+            <button type="button" id="close-map-btn" class="small-delete" title="Close map">✕</button>
+          </div>
+        </div>
+
+        <div class="map-legend" aria-label="Relationship color legend">
+          <span class="legend-item"><span class="legend-line love"></span> 💖 Love Interest</span>
+          <span class="legend-item"><span class="legend-line friend"></span> 🐾 Friend</span>
+          <span class="legend-item"><span class="legend-line rival"></span> ⚡ Rival</span>
+          <span class="legend-item"><span class="legend-line family"></span> 🏠 Family</span>
+          <span class="legend-item"><span class="legend-line other"></span> ✨ Other</span>
+        </div>
+
+        <div id="map-stage" class="map-stage">
+          <svg id="map-svg" class="map-svg" aria-label="Interactive character relationship graph"></svg>
+          <div id="map-empty" class="map-empty" hidden></div>
+        </div>
+
+        <div id="map-inspector" class="map-inspector">
+          <span class="muted-empty">✨ Click any character node in the constellation above to see their connections and notes.</span>
+        </div>
+      </section>
 
       <div class="filter-bar">
         <input
